@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  GraduationCap,
   Moon,
   Sun,
-  Wallet,
 } from 'lucide-react';
 import { Link, Route, Routes } from 'react-router';
+
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
 
 type Theme = 'light' | 'dark';
 
@@ -32,8 +33,13 @@ function HomePage() {
     <main className="page-container">
       <section className="welcome-panel">
         <div className="brand-icon" aria-hidden="true">
-          <Wallet size={32} strokeWidth={1.8} />
-          <GraduationCap size={19} className="brand-cap" />
+          <img
+            className="brand-icon__image"
+            src="/brand/studelyx-icon.webp"
+            alt=""
+            width={76}
+            height={76}
+          />
         </div>
 
         <span className="eyebrow">
@@ -50,14 +56,17 @@ function HomePage() {
           en cada etapa de tu vida estudiantil.
         </p>
 
-        <div className="status-panel">
+        <Card className="status-panel">
           <span className="status-dot" aria-hidden="true" />
           <span>
             Estructura inicial del frontend en desarrollo
           </span>
-        </div>
+        </Card>
 
-        <div className="currency-list" aria-label="Monedas de Studelyx">
+        <div
+          className="currency-list"
+          aria-label="Monedas de Studelyx"
+        >
           <span>USD</span>
           <span>PEN</span>
           <span>ARS</span>
@@ -102,19 +111,31 @@ export default function App() {
   }, [theme]);
 
   function toggleTheme() {
-    setTheme((current) => (current === 'dark' ? 'light' : 'dark'));
+    setTheme((current) =>
+      current === 'dark' ? 'light' : 'dark',
+    );
   }
 
   return (
     <div className="app-shell">
       <header className="site-header">
-        <Link className="site-brand" to="/" aria-label="Studelyx - Inicio">
-          <Wallet size={24} aria-hidden="true" />
-          <span>studelyx</span>
+        <Link
+          className="site-brand"
+          to="/"
+          aria-label="Studelyx - Inicio"
+        >
+          <img
+            className="site-brand__logo"
+            src="/brand/studelyx-logo.webp"
+            alt="Studelyx, billetera para estudiantes"
+            width={168}
+            height={38}
+          />
         </Link>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           className="theme-button"
           onClick={toggleTheme}
           aria-label={
@@ -128,7 +149,7 @@ export default function App() {
           ) : (
             <Moon size={20} aria-hidden="true" />
           )}
-        </button>
+        </Button>
       </header>
 
       <Routes>

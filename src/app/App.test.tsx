@@ -1,11 +1,28 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 import App from './App';
 
+beforeEach(() => {
+  localStorage.setItem('studelyx-theme', 'light');
+});
+
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });
 
 describe('Studelyx Frontend', () => {
@@ -43,6 +60,38 @@ describe('Studelyx Frontend', () => {
     expect(
       screen.getByRole('link', {
         name: /volver al inicio/i,
+      }),
+    ).toBeTruthy();
+  });
+
+  it('permite cambiar de tema y guardar la preferencia', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(
+      document.documentElement.dataset.theme,
+    ).toBe('light');
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /cambiar a modo oscuro/i,
+      }),
+    );
+
+    expect(
+      document.documentElement.dataset.theme,
+    ).toBe('dark');
+
+    expect(
+      localStorage.getItem('studelyx-theme'),
+    ).toBe('dark');
+
+    expect(
+      screen.getByRole('button', {
+        name: /cambiar a modo claro/i,
       }),
     ).toBeTruthy();
   });
