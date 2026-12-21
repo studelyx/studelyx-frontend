@@ -1,24 +1,53 @@
 # Studelyx Frontend
 
-Frontend application for Studelyx Wallet.
+Aplicación web de Studelyx Wallet, una billetera digital multimoneda,
+educativa y simulada para estudiantes de Latinoamérica.
 
-## Description
+## Descripción
 
-Studelyx is an educational multi-currency digital wallet designed for students in Latin America.
+Studelyx permite aprender sobre la administración de saldos ficticios
+en cuatro monedas:
 
-## Technologies
+- USD: dólar estadounidense.
+- PEN: sol peruano.
+- ARS: peso argentino.
+- COP: peso colombiano.
+
+El proyecto no utiliza dinero real ni representa una institución bancaria.
+
+## Tecnologías
 
 - React
 - TypeScript
 - Vite
 - Tailwind CSS v4
-- Plus Jakarta Sans
+- React Router
 - Lucide React
+- Plus Jakarta Sans
+- Vitest
+- React Testing Library
+- GitHub Actions
+- Vercel
 
-## Design System
+## Estructura inicial
 
-Campus Bold.
+- `src/app`: entrada y configuración de la aplicación.
+- `src/styles`: estilos globales y variables visuales.
+- `src/main.tsx`: montaje de React.
+- `.github/workflows`: integración continua.
 
-## Development
+Las carpetas de funcionalidades, componentes y servicios
+se incorporarán progresivamente según las necesidades aprobadas.
 
-Project initialization in progress.
+## Requisitos
+
+Node.js 24 y npm compatible.
+
+## Instalación
+
+Clonar el repositorio:
+
+```bash
+git clone https://github.com/studelyx/studelyx-frontend.git
+cd studelyx-frontend
+git switch develop
