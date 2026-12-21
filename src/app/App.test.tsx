@@ -95,4 +95,30 @@ describe('Studelyx Frontend', () => {
       }),
     ).toBeTruthy();
   });
+
+  it('mantiene el encabezado en la página 404', () => {
+    render(
+      <MemoryRouter initialEntries={['/ruta-inexistente']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Studelyx - Inicio',
+      }),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole('button', {
+        name: /cambiar a modo oscuro/i,
+      }),
+    ).toBeTruthy();
+
+    expect(
+      screen.getByRole('heading', {
+        name: /página no encontrada/i,
+      }),
+    ).toBeTruthy();
+  });
 });

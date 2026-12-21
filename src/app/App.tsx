@@ -1,32 +1,8 @@
-import { useEffect, useState } from 'react';
-import {
-  ArrowRight,
-  Moon,
-  Sun,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Link, Route, Routes } from 'react-router';
 
-import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
-
-type Theme = 'light' | 'dark';
-
-function getInitialTheme(): Theme {
-  const storedTheme = localStorage.getItem('studelyx-theme');
-
-  if (storedTheme === 'light' || storedTheme === 'dark') {
-    return storedTheme;
-  }
-
-  if (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  ) {
-    return 'dark';
-  }
-
-  return 'light';
-}
+import PublicLayout from '../components/layout/PublicLayout';
 
 function HomePage() {
   return (
@@ -103,59 +79,12 @@ function NotFoundPage() {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('studelyx-theme', theme);
-  }, [theme]);
-
-  function toggleTheme() {
-    setTheme((current) =>
-      current === 'dark' ? 'light' : 'dark',
-    );
-  }
-
   return (
-    <div className="app-shell">
-      <header className="site-header">
-        <Link
-          className="site-brand"
-          to="/"
-          aria-label="Studelyx - Inicio"
-        >
-          <img
-            className="site-brand__logo"
-            src="/brand/studelyx-logo.webp"
-            alt="Studelyx, billetera para estudiantes"
-            width={168}
-            height={38}
-          />
-        </Link>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          className="theme-button"
-          onClick={toggleTheme}
-          aria-label={
-            theme === 'dark'
-              ? 'Cambiar a modo claro'
-              : 'Cambiar a modo oscuro'
-          }
-        >
-          {theme === 'dark' ? (
-            <Sun size={20} aria-hidden="true" />
-          ) : (
-            <Moon size={20} aria-hidden="true" />
-          )}
-        </Button>
-      </header>
-
-      <Routes>
-        <Route path="/" element={<HomePage />} />
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<HomePage />} />
         <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </div>
+      </Route>
+    </Routes>
   );
 }
