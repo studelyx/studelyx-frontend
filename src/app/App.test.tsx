@@ -19,6 +19,11 @@ import { RouterProvider } from 'react-router/dom';
 
 import { appRoutes } from './router';
 
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+  Element.prototype,
+  'scrollIntoView',
+);
+
 function renderAt(path: string = '/') {
   const memoryRouter = createMemoryRouter(appRoutes, {
     initialEntries: [path],
@@ -31,6 +36,14 @@ function renderAt(path: string = '/') {
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
+
+  // JSDOM no implementa el desplazamiento visual.
+  Object.defineProperty(Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    writable: true,
+    value: vi.fn(),
+  });
+
   localStorage.setItem('studelyx-theme', 'light');
 });
 
@@ -38,6 +51,21 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   delete document.documentElement.dataset.theme;
+
+  if (originalScrollIntoView) {
+    Object.defineProperty(
+      Element.prototype,
+      'scrollIntoView',
+      originalScrollIntoView,
+    );
+  } else {
+    Reflect.deleteProperty(
+      Element.prototype,
+      'scrollIntoView',
+    );
+  }
+
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -148,7 +176,7 @@ describe('Studelyx Frontend', () => {
 
     expect(
       featuresLink.getAttribute('href'),
-    ).toBe('#funcionalidades');
+    ).toBe('/#funcionalidades');
   });
 
   it('permite abrir y cerrar el menú móvil', () => {
@@ -302,6 +330,166 @@ describe('Studelyx Frontend', () => {
 
     expect(memoryRouter.state.location.pathname).toBe(
       '/registro',
+    );
+
+    expect(
+      screen.queryByRole('navigation', {
+        name: 'Navegación móvil',
+      }),
+    ).toBeNull();
+  });
+
+  it('identifica la sección activa durante el desplazamiento', () => {
+    renderAt('/');
+
+    const navigation = screen.getByRole('navigation', {
+      name: 'Navegación principal',
+    });
+
+    const homeLink = within(navigation).getByRole(
+      'link',
+      { name: 'Inicio' },
+    );
+
+    expect(
+      homeLink.getAttribute('aria-current'),
+    ).toBe('location');
+
+    const positions: Record<string, number> = {
+      inicio: -1200,
+      funcionalidades: -600,
+      'como-funciona': 100,
+      asistente: 800,
+      seguridad: 1400,
+    };
+
+    for (const [id, top] of Object.entries(positions)) {
+      const section = document.getElementById(id);
+
+      expect(section).not.toBeNull();
+
+      if (section) {
+        vi.spyOn(section, 'getBoundingClientRect')
+          .mockReturnValue({ top } as DOMRect);
+      }
+    }
+
+    vi.stubGlobal('scrollY', 1200);
+
+    fireEvent.scroll(window);
+
+    const activeLink = within(navigation).getByRole(
+      'link',
+      { name: 'Cómo funciona' },
+    );
+
+    expect(
+      activeLink.getAttribute('aria-current'),
+    ).toBe('location');
+
+    expect(
+      homeLink.getAttribute('aria-current'),
+    ).toBeNull();
+  });
+
+  it('no marca secciones de la landing en registro', () => {
+    renderAt('/registro');
+
+    const navigation = screen.getByRole('navigation', {
+      name: 'Navegación principal',
+    });
+
+    const links = within(navigation).getAllByRole('link');
+
+    expect(
+      links.every(
+        (link) => !link.hasAttribute('aria-current'),
+      ),
+    ).toBe(true);
+  });
+
+  it('navega desde registro a una sección y conserva el historial', async () => {
+    const memoryRouter = renderAt('/registro');
+
+    const navigation = screen.getByRole('navigation', {
+      name: 'Navegación principal',
+    });
+
+    const featuresLink = within(navigation).getByRole(
+      'link',
+      { name: 'Funcionalidades' },
+    );
+
+    fireEvent.click(featuresLink);
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /una plataforma para aprender haciendo/i,
+      }),
+    ).toBeTruthy();
+
+    expect(memoryRouter.state.location.pathname).toBe('/');
+    expect(memoryRouter.state.location.hash).toBe(
+      '#funcionalidades',
+    );
+
+    await act(async () => {
+      await memoryRouter.navigate(-1);
+    });
+
+    expect(memoryRouter.state.location.pathname).toBe(
+      '/registro',
+    );
+
+    expect(
+      screen.getByRole('heading', {
+        name: /comienza tu experiencia/i,
+      }),
+    ).toBeTruthy();
+
+    await act(async () => {
+      await memoryRouter.navigate(1);
+    });
+
+    expect(memoryRouter.state.location.pathname).toBe('/');
+    expect(memoryRouter.state.location.hash).toBe(
+      '#funcionalidades',
+    );
+  });
+
+  it('cierra el menú móvil al navegar a una sección desde registro', async () => {
+    const memoryRouter = renderAt('/registro');
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Abrir menú',
+      }),
+    );
+
+    const mobileNavigation = screen.getByRole('navigation', {
+      name: 'Navegación móvil',
+    });
+
+    const featuresLink = within(mobileNavigation).getByRole(
+      'link',
+      { name: 'Funcionalidades' },
+    );
+
+    expect(featuresLink.getAttribute('href')).toBe(
+      '/#funcionalidades',
+    );
+
+    fireEvent.click(featuresLink);
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /una plataforma para aprender haciendo/i,
+      }),
+    ).toBeTruthy();
+
+    expect(memoryRouter.state.location.pathname).toBe('/');
+    expect(memoryRouter.state.location.hash).toBe(
+      '#funcionalidades',
     );
 
     expect(

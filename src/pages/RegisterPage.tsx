@@ -81,7 +81,7 @@ export default function RegisterPage() {
 
           <Link
             to="/"
-            className="mt-8 inline-flex min-h-11 items-center gap-2 rounded-xl border border-app-muted/30 bg-app-surface px-5 py-3 font-semibold hover:border-studelyx-primary"
+            className="mt-8 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-studelyx-primary px-5 py-3 font-semibold text-black transition-[filter] hover:brightness-95 active:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studelyx-primary"
           >
             <ArrowLeft size={18} aria-hidden="true" />
             Volver al inicio

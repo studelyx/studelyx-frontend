@@ -51,6 +51,113 @@ describe('Componentes UI de Studelyx', () => {
     expect(handleClick).not.toHaveBeenCalled();
   });
 
+  it('aplica la variante primaria y el tamaño predeterminados', () => {
+    render(
+      <Button>
+        Continuar
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', {
+      name: 'Continuar',
+    }) as HTMLButtonElement;
+
+    expect(button.classList.contains('ui-button')).toBe(true);
+
+    expect(
+      button.classList.contains('ui-button--primary'),
+    ).toBe(true);
+
+    expect(
+      button.classList.contains('ui-button--md'),
+    ).toBe(true);
+
+    expect(button.type).toBe('button');
+  });
+
+  it('permite utilizar las variantes secundaria y ghost', () => {
+    render(
+      <>
+        <Button variant="secondary" size="sm">
+          Volver
+        </Button>
+
+        <Button variant="ghost" size="md">
+          Cerrar
+        </Button>
+      </>,
+    );
+
+    const secondaryButton = screen.getByRole('button', {
+      name: 'Volver',
+    });
+
+    const ghostButton = screen.getByRole('button', {
+      name: 'Cerrar',
+    });
+
+    expect(
+      secondaryButton.classList.contains(
+        'ui-button--secondary',
+      ),
+    ).toBe(true);
+
+    expect(
+      secondaryButton.classList.contains(
+        'ui-button--sm',
+      ),
+    ).toBe(true);
+
+    expect(
+      ghostButton.classList.contains('ui-button--ghost'),
+    ).toBe(true);
+
+    expect(
+      ghostButton.classList.contains('ui-button--md'),
+    ).toBe(true);
+  });
+
+  it('permite utilizar el botón para enviar formularios', () => {
+    render(
+      <Button type="submit">
+        Crear cuenta
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', {
+      name: 'Crear cuenta',
+    }) as HTMLButtonElement;
+
+    expect(button.type).toBe('submit');
+  });
+
+  it('conserva los atributos accesibles y clases adicionales', () => {
+    render(
+      <Button
+        aria-label="Mostrar opciones"
+        className="boton-personalizado"
+      >
+        Opciones
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', {
+      name: 'Mostrar opciones',
+    });
+
+    expect(
+      button.getAttribute('aria-label'),
+    ).toBe('Mostrar opciones');
+
+    expect(
+      button.classList.contains('boton-personalizado'),
+    ).toBe(true);
+
+    expect(
+      button.classList.contains('ui-button'),
+    ).toBe(true);
+  });
+
   it('asocia correctamente un input con su etiqueta', () => {
     render(
       <Input
