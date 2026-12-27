@@ -7,6 +7,8 @@ on:
       - main
   pull_request:
     branches:
+      # Revisa cada PR antes de integrarlo en develop o main
+      - develop
       - main
 
 jobs:
