@@ -41,6 +41,11 @@ export function validatePassword(password: string): string | undefined {
   return undefined;
 }
 
+// Formato de los tokens que llegan por correo (verificación y recuperación).
+export function isEmailLinkToken(token: string): boolean {
+  return /^[a-f0-9]{64}$/.test(token);
+}
+
 export function buildPhoneNumber(dialCode: string, phone: string): string {
   return `${dialCode}${phone.replace(/[\s().-]/g, '')}`;
 }

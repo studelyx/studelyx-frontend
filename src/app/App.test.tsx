@@ -84,6 +84,22 @@ describe('Studelyx Frontend', () => {
     ).toBeTruthy();
   });
 
+  it('tiene la ruta de verificación que usan los correos', () => {
+    renderAt('/verify-email');
+
+    expect(
+      screen.getByRole('heading', {
+        name: /verificación en preparación/i,
+      }),
+    ).toBeTruthy();
+
+    expect(
+      screen.queryByRole('heading', {
+        name: /página no encontrada/i,
+      }),
+    ).toBeNull();
+  });
+
   it('muestra la página 404 para rutas inexistentes', () => {
     renderAt('/ruta-inexistente');
 

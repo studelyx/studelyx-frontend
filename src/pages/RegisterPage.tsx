@@ -13,6 +13,7 @@ import { Link } from 'react-router';
 import Alert from '../components/ui/Alert';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import { readCommonFailure } from '../features/auth/auth.errors';
 import {
   isApiConfigured,
   registerUser,
@@ -28,6 +29,7 @@ import {
   type RegisterFormValues,
 } from '../features/auth/auth.validation';
 import { COUNTRIES, findCountry } from '../features/auth/countries';
+import { useCountdown } from '../hooks/useCountdown';
 import { ApiError } from '../services/api-client';
 
 const benefits = [
@@ -99,11 +101,11 @@ function getPasswordHint(length: number): string {
   return 'Longitud correcta.';
 }
 
-// Traduce los códigos del contrato a mensajes para la persona.
+// Traduce los códigos propios del registro; el resto es común a la API.
 function readFailure(error: unknown): Failure {
-  const generic = 'No pudimos completar la solicitud. Inténtalo nuevamente.';
-
-  if (!(error instanceof ApiError)) return { message: generic, fields: {} };
+  if (!(error instanceof ApiError)) {
+    return { ...readCommonFailure(error), fields: {} };
+  }
 
   switch (error.code) {
     case 'EMAIL_TAKEN':
@@ -114,12 +116,6 @@ function readFailure(error: unknown): Failure {
       return { message: '', fields: { nickname: 'Este nickname ya está en uso.' } };
     case 'USER_ALREADY_EXISTS':
       return { message: 'Ya existe una cuenta con esos datos.', fields: {} };
-    case 'RATE_LIMIT_EXCEEDED':
-      return {
-        message: 'Hiciste demasiados intentos. Espera antes de continuar.',
-        fields: {},
-        retryAfter: error.retryAfter,
-      };
     case 'VALIDATION_ERROR': {
       const fields: RegisterFormErrors = {};
 
@@ -139,28 +135,13 @@ function readFailure(error: unknown): Failure {
         fields: {},
       };
     case 'REGISTRATION_UNAVAILABLE':
-    case 'SERVICE_UNAVAILABLE':
-    case 'AUTH_UNAVAILABLE':
       return {
         message: 'El servicio no está disponible. Inténtalo más tarde.',
         fields: {},
       };
     default:
-      return { message: generic, fields: {} };
+      return { ...readCommonFailure(error), fields: {} };
   }
-}
-
-function useCountdown() {
-  const [seconds, setSeconds] = useState(0);
-
-  useEffect(() => {
-    if (seconds <= 0) return;
-
-    const timer = window.setTimeout(() => setSeconds(seconds - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [seconds]);
-
-  return [seconds, setSeconds] as const;
 }
 
 function RegisterForm({
@@ -436,11 +417,8 @@ function RegisterSuccess({ email, emailSent }: Registration) {
       const data = await resendVerification(email);
       setNotice(data.message);
     } catch (error) {
-      const result = readFailure(error);
-      setFailure(
-        result.message ||
-          'No pudimos solicitar el reenvío. Inténtalo más tarde.',
-      );
+      const result = readCommonFailure(error);
+      setFailure(result.message);
       if (result.retryAfter) setCooldown(result.retryAfter);
     } finally {
       setSending(false);

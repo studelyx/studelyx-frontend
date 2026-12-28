@@ -4,6 +4,7 @@ import type {
   MessageData,
   RegisterData,
   RegisterRequest,
+  VerifyEmailData,
 } from './auth.types';
 
 export function isApiConfigured(): boolean {
@@ -28,4 +29,25 @@ export async function resendVerification(email: string): Promise<MessageData> {
   );
 
   return response.data;
+}
+
+// Peticiones de verificación en curso o ya resueltas, una por token.
+// StrictMode monta los efectos dos veces en desarrollo y el token sirve una
+// sola vez: un segundo POST respondería "enlace inválido" aunque el primero
+// haya funcionado. Si la petición falla, se libera para poder reintentar.
+const verifications = new Map<string, Promise<VerifyEmailData>>();
+
+export function verifyEmail(token: string): Promise<VerifyEmailData> {
+  const existing = verifications.get(token);
+  if (existing) return existing;
+
+  const request = apiRequest<ApiData<VerifyEmailData>>('/auth/verify-email', {
+    method: 'POST',
+    body: { token },
+  }).then((response) => response.data);
+
+  verifications.set(token, request);
+  request.catch(() => verifications.delete(token));
+
+  return request;
 }
