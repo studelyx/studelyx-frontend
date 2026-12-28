@@ -4,6 +4,7 @@ import {
   buildPhoneNumber,
   countPasswordCharacters,
   isEmailLinkToken,
+  validateEmail,
   toRegisterRequest,
   validatePassword,
 } from './auth.validation';
@@ -60,5 +61,19 @@ describe('Tokens de los enlaces por correo', () => {
     expect(isEmailLinkToken('a'.repeat(65))).toBe(false);
     expect(isEmailLinkToken('g'.repeat(64))).toBe(false);
     expect(isEmailLinkToken('')).toBe(false);
+  });
+});
+
+describe('Validación de correo', () => {
+  it('acepta correos válidos aunque tengan espacios alrededor', () => {
+    expect(validateEmail('ana@example.com')).toBeUndefined();
+    expect(validateEmail('  ana@example.com ')).toBeUndefined();
+  });
+
+  it('rechaza correos incompletos o demasiado largos', () => {
+    expect(validateEmail('')).toBeDefined();
+    expect(validateEmail('ana@')).toBeDefined();
+    expect(validateEmail('ana@example')).toBeDefined();
+    expect(validateEmail(`${'a'.repeat(250)}@x.co`)).toBeDefined();
   });
 });

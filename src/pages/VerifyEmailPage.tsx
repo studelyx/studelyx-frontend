@@ -4,17 +4,24 @@ import { Link, useSearchParams } from 'react-router';
 
 import Alert from '../components/ui/Alert';
 import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
 import { readCommonFailure } from '../features/auth/auth.errors';
-import { isApiConfigured, verifyEmail } from '../features/auth/auth.service';
-import { isEmailLinkToken } from '../features/auth/auth.validation';
+import {
+  isApiConfigured,
+  resendVerification,
+  verifyEmail,
+} from '../features/auth/auth.service';
+import {
+  isEmailLinkToken,
+  validateEmail,
+} from '../features/auth/auth.validation';
 import { useCountdown } from '../hooks/useCountdown';
 import { ApiError } from '../services/api-client';
 
 type Status =
   | { kind: 'verifying' }
   | { kind: 'verified'; message: string }
-  // afterUncertain: un intento anterior pudo haber llegado al servidor.
-  | { kind: 'invalid'; afterUncertain: boolean }
+  | { kind: 'invalid' }
   | { kind: 'failed'; message: string };
 
 const headings: Record<Status['kind'], string> = {
@@ -25,22 +32,12 @@ const headings: Record<Status['kind'], string> = {
 };
 
 // El servidor rechazó el enlace: no tiene sentido reintentar con el mismo.
+// Los errores de red, de servicio o de límite de intentos no entran aquí.
 function isInvalidLink(error: unknown): boolean {
   return (
     error instanceof ApiError &&
     (error.code === 'INVALID_VERIFICATION_TOKEN' ||
       error.code === 'VALIDATION_ERROR')
-  );
-}
-
-// Sin respuesta clara no sabemos si el servidor ya consumió el token.
-function isUncertain(error: unknown): boolean {
-  if (!(error instanceof ApiError)) return true;
-
-  return (
-    error.kind === 'network' ||
-    error.kind === 'invalid-response' ||
-    (error.status ?? 0) >= 500
   );
 }
 
@@ -53,11 +50,101 @@ function HomeLink() {
   );
 }
 
+// Pide un enlace nuevo. El backend responde lo mismo exista o no la cuenta,
+// y tampoco envía correo si ya está verificada: por eso el aviso queda fijo.
+function ResendLinkForm() {
+  const [email, setEmail] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [failure, setFailure] = useState('');
+  const [sending, setSending] = useState(false);
+  const [cooldown, setCooldown] = useCountdown();
+  // El ref bloquea el doble envío antes de que React vuelva a dibujar.
+  const sendingRef = useRef(false);
+
+  async function handleSubmit(event: { preventDefault(): void }) {
+    event.preventDefault();
+    if (sendingRef.current || cooldown > 0) return;
+
+    setNotice('');
+    setFailure('');
+
+    const found = validateEmail(email);
+    if (found) {
+      setFieldError(found);
+      document.getElementById('resend-email')?.focus();
+      return;
+    }
+
+    sendingRef.current = true;
+    setSending(true);
+
+    try {
+      const data = await resendVerification(email.trim());
+      setNotice(data.message);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
+        setFieldError('Escribe un correo válido.');
+      } else {
+        const result = readCommonFailure(error);
+        setFailure(result.message);
+        if (result.retryAfter) setCooldown(result.retryAfter);
+      }
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby="resend-title"
+      className="mx-auto mt-10 max-w-md rounded-2xl border border-app-muted/20 bg-app-surface p-5 text-left sm:p-6"
+    >
+      <h2 id="resend-title" className="text-xl font-extrabold">
+        Pedir otro enlace
+      </h2>
+
+      <p id="resend-hint" className="mt-2 text-sm leading-6 text-app-muted">
+        Si tu cuenta todavía no está verificada, te enviaremos un enlace nuevo.
+        Si no te llega, es posible que tu cuenta ya esté verificada: en ese caso
+        no enviamos otro correo.
+      </p>
+
+      <form noValidate onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <Input
+          id="resend-email"
+          label="Correo electrónico"
+          type="email"
+          autoComplete="email"
+          aria-describedby="resend-hint"
+          value={email}
+          error={fieldError || undefined}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setFieldError('');
+          }}
+        />
+
+        {notice && <Alert tone="success">{notice}</Alert>}
+        {failure && <Alert tone="error">{failure}</Alert>}
+
+        <Button type="submit" className="w-full" disabled={cooldown > 0}>
+          {sending
+            ? 'Enviando…'
+            : cooldown > 0
+              ? `Espera ${cooldown} s`
+              : 'Enviar otro enlace'}
+        </Button>
+      </form>
+    </section>
+  );
+}
+
 function Verification({ token }: { token: string }) {
   const [status, setStatus] = useState<Status>({ kind: 'verifying' });
   const [attempt, setAttempt] = useState(0);
   const [cooldown, setCooldown] = useCountdown();
-  const uncertainRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -73,14 +160,9 @@ function Verification({ token }: { token: string }) {
         if (!active) return;
 
         if (isInvalidLink(error)) {
-          setStatus({
-            kind: 'invalid',
-            afterUncertain: uncertainRef.current,
-          });
+          setStatus({ kind: 'invalid' });
           return;
         }
-
-        if (isUncertain(error)) uncertainRef.current = true;
 
         const failure = readCommonFailure(error);
         if (failure.retryAfter) setCooldown(failure.retryAfter);
@@ -98,6 +180,7 @@ function Verification({ token }: { token: string }) {
     headingRef.current?.focus();
   }, [status.kind]);
 
+  // verifyEmail descarta la petición fallida: el reintento hace una nueva.
   function retry() {
     setStatus({ kind: 'verifying' });
     setAttempt((current) => current + 1);
@@ -139,10 +222,11 @@ function Verification({ token }: { token: string }) {
       {status.kind === 'invalid' && (
         <>
           <p className="welcome-description">
-            {status.afterUncertain
-              ? 'Es posible que tu correo ya se haya verificado en el intento anterior, porque cada enlace sirve una sola vez.'
-              : 'El enlace ya se usó o venció. Los enlaces de verificación duran 30 minutos y sirven una sola vez.'}
+            El enlace ya se usó o venció. Los enlaces duran 30 minutos y sirven
+            una sola vez. Si ya lo abriste antes, es posible que tu cuenta ya
+            esté verificada.
           </p>
+          <ResendLinkForm />
           <HomeLink />
         </>
       )}
@@ -197,6 +281,7 @@ export default function VerifyEmailPage() {
               Abre el enlace directamente desde el correo de verificación. Si
               lo copiaste, revisa que esté completo.
             </p>
+            <ResendLinkForm />
             <HomeLink />
           </>
         )}

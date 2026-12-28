@@ -41,6 +41,16 @@ export function validatePassword(password: string): string | undefined {
   return undefined;
 }
 
+export function validateEmail(email: string): string | undefined {
+  const trimmed = email.trim();
+
+  if (trimmed.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    return 'Escribe un correo válido.';
+  }
+
+  return undefined;
+}
+
 // Formato de los tokens que llegan por correo (verificación y recuperación).
 export function isEmailLinkToken(token: string): boolean {
   return /^[a-f0-9]{64}$/.test(token);
@@ -54,13 +64,11 @@ export function validateRegisterForm(
   values: RegisterFormValues,
 ): RegisterFormErrors {
   const errors: RegisterFormErrors = {};
-  const email = values.email.trim();
   const nickname = values.nickname.trim();
   const country = findCountry(values.countryCode);
 
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = 'Escribe un correo válido.';
-  }
+  const emailError = validateEmail(values.email);
+  if (emailError) errors.email = emailError;
 
   const passwordError = validatePassword(values.password);
   if (passwordError) errors.password = passwordError;
