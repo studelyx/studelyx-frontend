@@ -10,5 +10,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     css: true,
+    // Las pruebas no dependen del .env local de cada integrante.
+    env: { VITE_API_URL: '' },
   },
 });

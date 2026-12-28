@@ -1,0 +1,112 @@
+import type { RegisterRequest } from './auth.types';
+import { findCountry } from './countries';
+
+export const PASSWORD_MIN = 15;
+export const PASSWORD_MAX = 128;
+
+export interface RegisterFormValues {
+  email: string;
+  password: string;
+  countryCode: string;
+  phone: string;
+  firstName: string;
+  lastName: string;
+  nickname: string;
+}
+
+export type RegisterFormErrors = Partial<
+  Record<keyof RegisterFormValues, string>
+>;
+
+// Cuenta puntos de código, igual que el backend; no usa password.length.
+export function countPasswordCharacters(password: string): number {
+  return Array.from(password.normalize('NFC')).length;
+}
+
+export function validatePassword(password: string): string | undefined {
+  if (/[\uD800-\uDFFF]/u.test(password)) {
+    return 'La contraseña contiene caracteres no válidos.';
+  }
+
+  const length = countPasswordCharacters(password);
+
+  if (length < PASSWORD_MIN) {
+    return `Usa al menos ${PASSWORD_MIN} caracteres.`;
+  }
+
+  if (length > PASSWORD_MAX) {
+    return `No superes los ${PASSWORD_MAX} caracteres.`;
+  }
+
+  return undefined;
+}
+
+export function buildPhoneNumber(dialCode: string, phone: string): string {
+  return `${dialCode}${phone.replace(/[\s().-]/g, '')}`;
+}
+
+export function validateRegisterForm(
+  values: RegisterFormValues,
+): RegisterFormErrors {
+  const errors: RegisterFormErrors = {};
+  const email = values.email.trim();
+  const nickname = values.nickname.trim();
+  const country = findCountry(values.countryCode);
+
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = 'Escribe un correo válido.';
+  }
+
+  const passwordError = validatePassword(values.password);
+  if (passwordError) errors.password = passwordError;
+
+  if (!country) {
+    errors.countryCode = 'Selecciona tu país.';
+  }
+
+  const phoneNumber = buildPhoneNumber(country?.dialCode ?? '', values.phone);
+
+  if (
+    !values.phone.trim() ||
+    (country && !/^\+[1-9][0-9]{7,14}$/.test(phoneNumber))
+  ) {
+    errors.phone = 'Escribe tu número sin el código de país.';
+  }
+
+  if (values.firstName.trim().length > 100) {
+    errors.firstName = 'Usa 100 caracteres como máximo.';
+  }
+
+  if (values.lastName.trim().length > 100) {
+    errors.lastName = 'Usa 100 caracteres como máximo.';
+  }
+
+  if (nickname && !/^[A-Za-z0-9_]{3,30}$/.test(nickname)) {
+    errors.nickname =
+      'Usa de 3 a 30 letras sin tildes, números o guion bajo.';
+  }
+
+  return errors;
+}
+
+export function toRegisterRequest(
+  values: RegisterFormValues,
+): RegisterRequest {
+  const firstName = values.firstName.trim();
+  const lastName = values.lastName.trim();
+  const nickname = values.nickname.trim();
+
+  return {
+    email: values.email.trim(),
+    password: values.password, // sin trim: los espacios cuentan
+    countryCode: values.countryCode,
+    phoneNumber: buildPhoneNumber(
+      findCountry(values.countryCode)?.dialCode ?? '',
+      values.phone,
+    ),
+    // El backend rechaza textos vacíos: los opcionales se omiten.
+    ...(firstName && { firstName }),
+    ...(lastName && { lastName }),
+    ...(nickname && { nickname }),
+  };
+}
