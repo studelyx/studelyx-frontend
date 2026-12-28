@@ -95,9 +95,12 @@ button:disabled {
   cursor: not-allowed;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+/* En la capa base para que las utilidades de Tailwind (text-black, etc.) le ganen. */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 :focus-visible {
@@ -267,7 +270,6 @@ a {
   justify-content: center;
   padding: 0.3rem 0.45rem;
   border-radius: var(--radius-md);
-  background: var(--brand-white);
 }
 
 .site-brand__logo {

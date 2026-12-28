@@ -128,6 +128,44 @@ describe('Studelyx Frontend', () => {
     ).toBeTruthy();
   });
 
+  it('cambia el logo al cambiar de tema y conserva su texto y tamaño', () => {
+    renderAt('/');
+
+    const logo = () =>
+      screen.getByRole('img', {
+        name: 'Studelyx, billetera para estudiantes',
+      });
+
+    function expectLogo(src: string) {
+      expect(logo().getAttribute('src')).toBe(src);
+      expect(logo().getAttribute('width')).toBe('168');
+      expect(logo().getAttribute('height')).toBe('38');
+    }
+
+    expectLogo('/brand/studelyx-logo.webp');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /cambiar a modo oscuro/i }),
+    );
+    expectLogo('/brand/studelyx-logo-dark.webp');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /cambiar a modo claro/i }),
+    );
+    expectLogo('/brand/studelyx-logo.webp');
+  });
+
+  it('muestra el logo oscuro si el tema guardado es oscuro', () => {
+    localStorage.setItem('studelyx-theme', 'dark');
+    renderAt('/');
+
+    expect(
+      screen
+        .getByRole('img', { name: 'Studelyx, billetera para estudiantes' })
+        .getAttribute('src'),
+    ).toBe('/brand/studelyx-logo-dark.webp');
+  });
+
   it('mantiene el encabezado en la página 404', () => {
     renderAt('/ruta-inexistente');
 
