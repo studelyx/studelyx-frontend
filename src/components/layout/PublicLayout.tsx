@@ -136,7 +136,12 @@ export default function PublicLayout() {
           >
             <img
               className="site-brand__logo"
-              src="/brand/studelyx-logo.webp"
+              // El logo oscuro tiene el texto blanco para leerse sobre fondo oscuro.
+              src={
+                theme === 'dark'
+                  ? '/brand/studelyx-logo-dark.webp'
+                  : '/brand/studelyx-logo.webp'
+              }
               alt="Studelyx, billetera para estudiantes"
               width={168}
               height={38}
