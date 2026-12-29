@@ -8,6 +8,7 @@ import { ArrowRight } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
 import LandingPage from '../pages/LandingPage';
 import RegisterPage from '../pages/RegisterPage';
+import VerifyEmailPage from '../pages/VerifyEmailPage';
 
 function NotFoundPage() {
   return (
@@ -42,6 +43,11 @@ export const appRoutes: RouteObject[] = [
       {
         path: 'registro',
         element: <RegisterPage />,
+      },
+      {
+        // El backend arma los enlaces del correo con esta ruta exacta.
+        path: 'verify-email',
+        element: <VerifyEmailPage />,
       },
       {
         path: '*',
