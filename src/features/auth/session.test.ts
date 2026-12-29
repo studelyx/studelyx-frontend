@@ -120,6 +120,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   fetchMock.mockReset();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -501,5 +502,117 @@ describe('Al recargar la página', () => {
 
     await expect(tab.restoreSession()).resolves.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('Límite de tiempo', () => {
+  // Un servidor que nunca responde, pero sí atiende la cancelación.
+  function hangUntilAborted(signals: AbortSignal[]) {
+    return (_url: unknown, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal;
+        if (signal) signals.push(signal);
+        signal?.addEventListener('abort', () =>
+          reject(new DOMException('Cancelado', 'AbortError')),
+        );
+      });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  it('un refresh colgado libera el turno al vencer y el login funciona', async () => {
+    const tab = await openTab();
+    const signals: AbortSignal[] = [];
+    fetchMock
+      .mockImplementationOnce(hangUntilAborted(signals))
+      .mockResolvedValueOnce(loggedIn('L1'));
+
+    const refreshing = tab.refreshSession();
+    const refreshResult = refreshing.catch((error: unknown) => error);
+    const loggingIn = tab.login('ana@example.com', PASSWORD);
+    await vi.advanceTimersByTimeAsync(tab.SESSION_TIMEOUT_MS - 1);
+
+    // Antes de vencer, el login sigue esperando su turno.
+    expect(fetchMock).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(refreshResult).resolves.toMatchObject({
+      code: 'NETWORK_ERROR',
+    });
+    expect(signals[0].aborted).toBe(true);
+    await expect(loggingIn).resolves.toMatchObject({ id: 'ana' });
+    expect(calls().map((call) => call.path)).toEqual([
+      '/auth/refresh',
+      '/auth/login',
+    ]);
+  });
+
+  it('libera el turno para las otras pestañas', async () => {
+    installLocks();
+    const tabA = await openTab();
+    const tabB = await openTab();
+    fetchMock
+      .mockImplementationOnce(hangUntilAborted([]))
+      .mockResolvedValueOnce(loggedIn('L1'));
+
+    const stuck = tabA.refreshSession().catch((error: unknown) => error);
+    const loggingIn = tabB.login('ana@example.com', PASSWORD);
+    await vi.advanceTimersByTimeAsync(tabA.SESSION_TIMEOUT_MS);
+
+    await expect(stuck).resolves.toMatchObject({ code: 'NETWORK_ERROR' });
+    await expect(loggingIn).resolves.toMatchObject({ id: 'ana' });
+  });
+
+  it('libera el turno aunque el pedido no atienda la cancelación', async () => {
+    const tab = await openTab();
+    fetchMock
+      .mockImplementationOnce(() => new Promise<Response>(() => undefined))
+      .mockResolvedValueOnce(loggedIn('L1'));
+
+    const stuck = tab.refreshSession().catch((error: unknown) => error);
+    const loggingIn = tab.login('ana@example.com', PASSWORD);
+    await vi.advanceTimersByTimeAsync(tab.SESSION_TIMEOUT_MS);
+
+    await expect(stuck).resolves.toMatchObject({ code: 'NETWORK_ERROR' });
+    await expect(loggingIn).resolves.toMatchObject({ id: 'ana' });
+  });
+
+  it('un refresh vencido no se reintenta y no cierra la sesión', async () => {
+    const tab = await openTab();
+    const events: unknown[] = [];
+    tab.subscribeToSession((event) => events.push(event));
+    await signIn(tab, 'L1');
+    fetchMock
+      .mockResolvedValueOnce(failure('UNAUTHORIZED', 401))
+      .mockImplementationOnce(hangUntilAborted([]));
+
+    const request = tab.authorizedRequest('/wallets').catch((error) => error);
+    await vi.advanceTimersByTimeAsync(tab.SESSION_TIMEOUT_MS);
+
+    await expect(request).resolves.toMatchObject({ code: 'NETWORK_ERROR' });
+    await vi.advanceTimersByTimeAsync(tab.SESSION_TIMEOUT_MS);
+    expect(calls().map((call) => call.path)).toEqual([
+      '/auth/login',
+      '/wallets',
+      '/auth/refresh',
+    ]);
+    expect(events).toEqual([]);
+  });
+
+  it('las llamadas que no son de sesión no tienen este límite', async () => {
+    const tab = await openTab();
+    await signIn(tab, 'L1');
+    fetchMock.mockImplementationOnce(hangUntilAborted([]));
+
+    let settled = false;
+    void tab.authorizedRequest('/wallets').finally(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(tab.SESSION_TIMEOUT_MS * 2);
+
+    expect(settled).toBe(false);
   });
 });

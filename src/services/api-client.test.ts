@@ -139,4 +139,51 @@ describe('Cliente HTTP', () => {
     expect(error.kind).toBe('config');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('sin signal, la llamada no cambia', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ status: 'ok' }));
+
+    await apiRequest('/health');
+
+    expect(fetchMock.mock.calls[0][1]).not.toHaveProperty('signal');
+  });
+
+  it('un pedido cancelado llega como error de red', async () => {
+    const controller = new AbortController();
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Cancelado', 'AbortError')),
+          );
+        }),
+    );
+
+    const request = catchApiError(
+      apiRequest('/auth/refresh', { method: 'POST', signal: controller.signal }),
+    );
+    expect(fetchMock.mock.calls[0][1]?.signal).toBe(controller.signal);
+    controller.abort();
+
+    expect(await request).toMatchObject({
+      kind: 'network',
+      code: 'NETWORK_ERROR',
+    });
+  });
+
+  it('si se cancela mientras lee la respuesta, también es error de red', async () => {
+    const controller = new AbortController();
+    const response = jsonResponse({ ok: true });
+    vi.spyOn(response, 'json').mockImplementation(() => {
+      controller.abort();
+      return Promise.reject(new DOMException('Cancelado', 'AbortError'));
+    });
+    fetchMock.mockResolvedValue(response);
+
+    const error = await catchApiError(
+      apiRequest('/auth/me', { signal: controller.signal }),
+    );
+
+    expect(error.code).toBe('NETWORK_ERROR');
+  });
 });

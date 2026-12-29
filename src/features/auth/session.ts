@@ -36,6 +36,15 @@ export class SessionChangedError extends Error {
 }
 
 const LOCK_NAME = 'studelyx-auth-session';
+// Si el servidor no responde en este tiempo, el pedido se cancela y el turno
+// queda libre: un pedido colgado no puede bloquear a las demás pestañas.
+export const SESSION_TIMEOUT_MS = 20_000;
+const TIMED_PATHS = new Set([
+  '/auth/login',
+  '/auth/refresh',
+  '/auth/me',
+  '/auth/logout',
+]);
 const CHANNEL_NAME = 'studelyx-auth';
 
 // Códigos con los que el backend da la sesión por terminada.
@@ -70,6 +79,46 @@ function isUnauthorized(error: unknown): boolean {
 
 export function hasAccessToken(): boolean {
   return accessToken !== null;
+}
+
+// --- Pedidos con límite de tiempo ------------------------------------------
+
+// Al vencer se cancela el pedido y se responde como error de red. Para un
+// refresh eso es un resultado incierto: no se reintenta y no cierra la sesión.
+function send<T>(
+  path: `/${string}`,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  if (!TIMED_PATHS.has(path)) return apiRequest<T>(path, options);
+
+  const controller = new AbortController();
+  const outer = options.signal;
+  const cancel = () => controller.abort();
+  if (outer?.aborted) cancel();
+  outer?.addEventListener('abort', cancel, { once: true });
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Responde aunque el pedido no reaccione a la cancelación.
+  const expired = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(
+        new ApiError({
+          kind: 'network',
+          code: 'NETWORK_ERROR',
+          message: 'El servidor tardó demasiado en responder.',
+        }),
+      );
+    }, SESSION_TIMEOUT_MS);
+  });
+
+  return Promise.race([
+    apiRequest<T>(path, { ...options, signal: controller.signal }),
+    expired,
+  ]).finally(() => {
+    clearTimeout(timer);
+    outer?.removeEventListener('abort', cancel);
+  });
 }
 
 // --- Turno compartido -------------------------------------------------------
@@ -164,7 +213,7 @@ export function login(email: string, password: string): Promise<UserSelf> {
   const mine = startNewEpoch();
 
   return withSessionTurn(async () => {
-    const response = await apiRequest<ApiData<LoginData>>('/auth/login', {
+    const response = await send<ApiData<LoginData>>('/auth/login', {
       method: 'POST',
       body: { email, password },
       includeCredentials: true,
@@ -187,7 +236,7 @@ export function refreshSession(): Promise<string> {
 
   const mine = epoch;
   const request = withSessionTurn(async () => {
-    const response = await apiRequest<ApiData<SessionData>>('/auth/refresh', {
+    const response = await send<ApiData<SessionData>>('/auth/refresh', {
       method: 'POST',
       includeCredentials: true,
     });
@@ -224,7 +273,7 @@ async function renewForRequest(path: string): Promise<string> {
     let me: ApiData<UserSelf>;
 
     try {
-      me = await apiRequest<ApiData<UserSelf>>('/auth/me', {
+      me = await send<ApiData<UserSelf>>('/auth/me', {
         accessToken: token,
       });
     } catch (error) {
@@ -253,7 +302,7 @@ export async function authorizedRequest<T>(
   const token = accessToken ?? (await renewForRequest(path));
 
   try {
-    return await apiRequest<T>(path, { ...options, accessToken: token });
+    return await send<T>(path, { ...options, accessToken: token });
   } catch (error) {
     if (!isUnauthorized(error)) {
       if (isSessionEndedError(error)) endSession();
@@ -264,7 +313,7 @@ export async function authorizedRequest<T>(
   const renewed = await renewForRequest(path);
 
   try {
-    return await apiRequest<T>(path, { ...options, accessToken: renewed });
+    return await send<T>(path, { ...options, accessToken: renewed });
   } catch (error) {
     if (isSessionEndedError(error)) endSession();
     throw error;
@@ -320,7 +369,7 @@ export function logout(): Promise<{ confirmed: boolean }> {
 
   return withSessionTurn(async () => {
     try {
-      await apiRequest<void>('/auth/logout', {
+      await send<void>('/auth/logout', {
         method: 'POST',
         includeCredentials: true,
         accessToken: token ?? undefined,

@@ -109,6 +109,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   fetchMock.mockReset();
   vi.unstubAllEnvs();
@@ -293,5 +294,35 @@ describe('AuthProvider al iniciar sesión', () => {
     });
 
     expect(probe()).toBe('authenticated|ana@example.com|sin aviso');
+  });
+});
+
+describe('AuthProvider con el servidor colgado', () => {
+  it('al vencer el límite queda "no pudimos comprobar", con Reintentar', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(() => undefined));
+
+    render(
+      <StrictMode>
+        <auth.AuthProvider>
+          <Probe />
+        </auth.AuthProvider>
+      </StrictMode>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(19_000));
+    expect(probe()).toBe('loading|sin usuario|sin aviso');
+
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(probe()).toBe('unavailable|sin usuario|sin aviso');
+
+    fetchMock
+      .mockResolvedValueOnce(session('R1'))
+      .mockResolvedValueOnce(me('ana'));
+    await act(async () => {
+      latest.retry();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(probe()).toBe('authenticated|ana@example.com|sin aviso');
+    expect(paths()).toEqual(['/auth/refresh', '/auth/refresh', '/auth/me']);
   });
 });
