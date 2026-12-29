@@ -9,6 +9,7 @@ import { ArrowRight } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
 import { AuthProvider } from '../contexts/AuthContext';
 import LandingPage from '../pages/LandingPage';
+import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import VerifyEmailPage from '../pages/VerifyEmailPage';
 
@@ -58,6 +59,10 @@ export const appRoutes: RouteObject[] = [
           {
             path: 'registro',
             element: <RegisterPage />,
+          },
+          {
+            path: 'login',
+            element: <LoginPage />,
           },
           {
             // El backend arma los enlaces del correo con esta ruta exacta.
