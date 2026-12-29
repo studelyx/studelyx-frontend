@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
-  Eye,
-  EyeOff,
   GraduationCap,
   ShieldCheck,
   Wallet,
@@ -13,6 +11,7 @@ import { Link } from 'react-router';
 import Alert from '../components/ui/Alert';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import PasswordInput from '../components/ui/PasswordInput';
 import { readCommonFailure } from '../features/auth/auth.errors';
 import {
   isApiConfigured,
@@ -153,7 +152,6 @@ function RegisterForm({
   const [errors, setErrors] = useState<RegisterFormErrors>({});
   const [formError, setFormError] = useState('');
   const [sending, setSending] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [optionalOpen, setOptionalOpen] = useState(false);
   const [cooldown, setCooldown] = useCountdown();
   // El ref bloquea el doble envío antes de que React vuelva a dibujar.
@@ -161,7 +159,6 @@ function RegisterForm({
   const focusRef = useRef<keyof RegisterFormValues | null>(null);
 
   const country = findCountry(values.countryCode);
-  const PasswordIcon = showPassword ? EyeOff : Eye;
 
   useEffect(() => {
     if (!focusRef.current) return;
@@ -230,65 +227,27 @@ function RegisterForm({
           onChange={(event) => update('email', event.target.value)}
         />
 
-        <div className="ui-field">
-          <label className="ui-field__label" htmlFor="register-password">
-            Contraseña
-          </label>
-
-          <div className="relative">
-            <input
-              id="register-password"
-              // El espacio derecho evita que el texto quede bajo el ojo.
-              className="ui-field__input pr-14!"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              value={values.password}
-              aria-invalid={errors.password ? true : undefined}
-              aria-describedby={
-                errors.password
-                  ? 'password-hint register-password-error'
-                  : 'password-hint'
-              }
-              onChange={(event) => update('password', event.target.value)}
-            />
-
-            <button
-              type="button"
-              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-app-muted hover:text-app-text"
-              aria-label={
-                showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
-              }
-              onClick={() => setShowPassword((current) => !current)}
-            >
-              <PasswordIcon size={20} aria-hidden="true" />
-            </button>
-          </div>
-
-          {errors.password && (
-            <p
-              id="register-password-error"
-              className="ui-field__error"
-              role="alert"
-            >
-              {errors.password}
-            </p>
-          )}
-
-          <p
-            id="password-hint"
-            className="flex items-start gap-2 text-xs leading-5 text-app-muted"
-          >
-            <ShieldCheck
-              size={16}
-              className="mt-0.5 shrink-0"
-              aria-hidden="true"
-              style={{ color: 'var(--accent-text)' }}
-            />
-            <span>
-              {getPasswordHint(countPasswordCharacters(values.password))}
-            </span>
-          </p>
-        </div>
+        <PasswordInput
+          id="register-password"
+          label="Contraseña"
+          autoComplete="new-password"
+          value={values.password}
+          error={errors.password}
+          onChange={(event) => update('password', event.target.value)}
+          hint={
+            <>
+              <ShieldCheck
+                size={16}
+                className="mt-0.5 shrink-0"
+                aria-hidden="true"
+                style={{ color: 'var(--accent-text)' }}
+              />
+              <span>
+                {getPasswordHint(countPasswordCharacters(values.password))}
+              </span>
+            </>
+          }
+        />
 
         <div className="ui-field">
           <label className="ui-field__label" htmlFor="register-countryCode">

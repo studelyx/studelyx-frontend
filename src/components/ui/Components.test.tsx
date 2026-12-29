@@ -9,6 +9,7 @@ import {
 import Button from './Button';
 import Card from './Card';
 import Input from './Input';
+import PasswordInput from './PasswordInput';
 
 afterEach(() => {
   cleanup();
@@ -210,5 +211,52 @@ describe('Componentes UI de Studelyx', () => {
     expect(
       content.closest('.ui-card'),
     ).not.toBeNull();
+  });
+
+  it('muestra y oculta la contraseña sin perder lo escrito', () => {
+    render(
+      <PasswordInput
+        id="clave"
+        label="Contraseña"
+        defaultValue="una frase larga y segura"
+      />,
+    );
+
+    const input = screen.getByLabelText('Contraseña') as HTMLInputElement;
+    expect(input.type).toBe('password');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }));
+    expect(input.type).toBe('text');
+    expect(input.value).toBe('una frase larga y segura');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }));
+    expect(input.type).toBe('password');
+  });
+
+  it('asocia la ayuda y el error de la contraseña al campo', () => {
+    const { rerender } = render(
+      <PasswordInput id="clave" label="Contraseña" hint="Usa 15 caracteres." />,
+    );
+    const input = screen.getByLabelText('Contraseña');
+
+    expect(input.getAttribute('aria-describedby')).toBe('clave-hint');
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+
+    rerender(
+      <PasswordInput
+        id="clave"
+        label="Contraseña"
+        hint="Usa 15 caracteres."
+        error="Te faltan 3 caracteres."
+      />,
+    );
+
+    expect(input.getAttribute('aria-describedby')).toBe(
+      'clave-hint clave-error',
+    );
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Te faltan 3 caracteres.',
+    );
   });
 });
