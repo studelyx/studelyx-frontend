@@ -351,6 +351,17 @@ function RegisterForm({
               : 'Crear cuenta'}
         </Button>
       </fieldset>
+
+      <p className="mt-6 text-sm text-app-muted">
+        ¿Ya tienes cuenta?{' '}
+        <Link
+          to="/login"
+          className="font-bold underline underline-offset-4"
+          style={{ color: 'var(--accent-text)' }}
+        >
+          Inicia sesión
+        </Link>
+      </p>
     </form>
   );
 }
@@ -411,6 +422,18 @@ function RegisterSuccess({ email, emailSent }: Registration) {
             ? `Espera ${cooldown} s`
             : 'Reenviar correo'}
       </Button>
+
+      <p className="text-sm text-app-muted">
+        Cuando verifiques tu correo,{' '}
+        <Link
+          to="/login"
+          className="font-bold underline underline-offset-4"
+          style={{ color: 'var(--accent-text)' }}
+        >
+          inicia sesión
+        </Link>
+        .
+      </p>
     </div>
   );
 }

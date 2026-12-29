@@ -55,6 +55,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkRef = useRef(0);
   // Hay una comprobación esperando respuesta.
   const checkingRef = useRef(false);
+  const statusRef = useRef(state.status);
+  statusRef.current = state.status;
 
   const check = useCallback(() => {
     const mine = ++checkRef.current;
@@ -103,7 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       checkRef.current += 1;
       checkingRef.current = false;
-      setState({ status: 'anonymous', user: null, notice: 'expired' });
+      // "Tu sesión terminó" solo tiene sentido si había una sesión abierta.
+      const hadSession = statusRef.current === 'authenticated';
+      setState({
+        status: 'anonymous',
+        user: null,
+        notice: hadSession ? 'expired' : null,
+      });
     });
 
     return () => {

@@ -162,4 +162,20 @@ describe('Página de registro', () => {
       '/auth/resend-verification',
     );
   });
+
+  it('enlaza a /login desde el formulario y desde "Cuenta creada"', async () => {
+    renderPage();
+
+    expect(
+      screen.getByRole('link', { name: 'Inicia sesión' }).getAttribute('href'),
+    ).toBe('/login');
+
+    fetchMock.mockResolvedValue(created());
+    submitValidForm();
+    await screen.findByRole('heading', { name: 'Cuenta creada' });
+
+    expect(
+      screen.getByRole('link', { name: 'inicia sesión' }).getAttribute('href'),
+    ).toBe('/login');
+  });
 });

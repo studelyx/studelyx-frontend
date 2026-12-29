@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { LogIn, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import {
   Link,
   Outlet,
   ScrollRestoration,
   useLocation,
+  useNavigate,
 } from 'react-router';
 
+import { LOGIN_PATH } from '../../app/paths';
+import { useAuth } from '../../contexts/AuthContext';
+import Alert from '../ui/Alert';
 import Button from '../ui/Button';
 
 type Theme = 'light' | 'dark';
@@ -49,6 +53,15 @@ export default function PublicLayout() {
     useState<SectionId | null>('inicio');
 
   const location = useLocation();
+  const navigate = useNavigate();
+  const { status, user, signOut } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+  // El ref bloquea el doble clic antes de que React vuelva a dibujar.
+  const signingOutRef = useRef(false);
+  const signedIn = status === 'authenticated';
+  // Mientras se comprueba la sesión no se muestra ningún botón de sesión.
+  const showSessionLinks = status === 'anonymous' || status === 'unavailable';
 
   // Persistencia del tema.
   useEffect(() => {
@@ -60,6 +73,7 @@ export default function PublicLayout() {
   // navegación normal o historial del navegador.
   useEffect(() => {
     setMenuOpen(false);
+    setSignOutError('');
   }, [location.key]);
 
   // Identificación de la sección activa.
@@ -110,6 +124,27 @@ export default function PublicLayout() {
       );
     };
   }, [location.pathname, location.hash]);
+
+  // Solo un 204 del servidor confirma el cierre. Si no responde, la sesión
+  // sigue abierta y se avisa, sin decir que se cerró.
+  async function handleSignOut() {
+    if (signingOutRef.current) return;
+
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setSignOutError('');
+
+    try {
+      await signOut();
+      setMenuOpen(false);
+      void navigate(LOGIN_PATH);
+    } catch {
+      setSignOutError('No pudimos cerrar la sesión. Inténtalo de nuevo.');
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
+    }
+  }
 
   function toggleTheme() {
     setTheme((current) =>
@@ -176,13 +211,36 @@ export default function PublicLayout() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {location.pathname !== '/registro' && (
+            {showSessionLinks && location.pathname !== LOGIN_PATH && (
+              <Link
+                to={LOGIN_PATH}
+                className="hidden min-h-11 items-center justify-center gap-2 rounded-xl border border-app-muted/30 bg-app-surface px-4 py-2 text-sm font-bold transition-colors hover:border-studelyx-primary lg:inline-flex"
+              >
+                <LogIn size={18} aria-hidden="true" />
+                Iniciar sesión
+              </Link>
+            )}
+
+            {showSessionLinks && location.pathname !== '/registro' && (
               <Link
                 to="/registro"
                 className="hidden min-h-11 items-center justify-center rounded-xl bg-studelyx-primary px-4 py-2 text-sm font-bold text-black transition-colors hover:bg-studelyx-mint xl:inline-flex"
               >
                 Crear cuenta
               </Link>
+            )}
+
+            {signedIn && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="hidden! gap-2 lg:inline-flex!"
+                disabled={signingOut}
+                onClick={() => void handleSignOut()}
+              >
+                <LogOut size={18} aria-hidden="true" />
+                {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
+              </Button>
             )}
 
             <Button
@@ -225,6 +283,12 @@ export default function PublicLayout() {
           </div>
         </header>
 
+        {signOutError && (
+          <div className="mx-auto max-w-6xl px-5 pb-3">
+            <Alert tone="error">{signOutError}</Alert>
+          </div>
+        )}
+
         {/* Navegación móvil */}
         {menuOpen && (
           <nav
@@ -255,7 +319,18 @@ export default function PublicLayout() {
                 );
               })}
 
-              {location.pathname !== '/registro' && (
+              {showSessionLinks && location.pathname !== LOGIN_PATH && (
+                <Link
+                  to={LOGIN_PATH}
+                  onClick={() => setMenuOpen(false)}
+                  className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-app-muted/30 bg-app-surface px-4 py-3 text-sm font-bold transition-colors hover:border-studelyx-primary"
+                >
+                  <LogIn size={18} aria-hidden="true" />
+                  Iniciar sesión
+                </Link>
+              )}
+
+              {showSessionLinks && location.pathname !== '/registro' && (
                 <Link
                   to="/registro"
                   onClick={() => setMenuOpen(false)}
@@ -263,6 +338,26 @@ export default function PublicLayout() {
                 >
                   Crear cuenta
                 </Link>
+              )}
+
+              {signedIn && (
+                <div className="mt-3 space-y-3 border-t border-app-muted/15 pt-4">
+                  <p className="break-all text-sm text-app-muted">
+                    Sesión iniciada como{' '}
+                    <span className="font-bold text-app-text">
+                      {user?.email}
+                    </span>
+                  </p>
+                  <Button
+                    variant="secondary"
+                    className="w-full gap-2"
+                    disabled={signingOut}
+                    onClick={() => void handleSignOut()}
+                  >
+                    <LogOut size={18} aria-hidden="true" />
+                    {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
+                  </Button>
+                </div>
               )}
             </div>
           </nav>

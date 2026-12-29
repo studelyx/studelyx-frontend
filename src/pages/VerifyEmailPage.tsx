@@ -47,6 +47,15 @@ function HomeLink() {
   );
 }
 
+function LoginLink() {
+  return (
+    <Link className="home-link" to="/login">
+      Iniciar sesión
+      <ArrowRight size={18} aria-hidden="true" />
+    </Link>
+  );
+}
+
 // Pide un enlace nuevo. El backend responde lo mismo exista o no la cuenta,
 // y tampoco envía correo si ya está verificada: por eso el aviso queda fijo.
 function ResendLinkForm() {
@@ -207,7 +216,15 @@ function Verification({
           <p className="welcome-description">
             Tu cuenta ya está activa. Verificar el correo no inicia sesión.
           </p>
-          <HomeLink />
+          <LoginLink />
+          <p className="mt-6">
+            <Link
+              to="/"
+              className="font-semibold underline underline-offset-4 text-app-muted hover:text-app-text"
+            >
+              Volver al inicio
+            </Link>
+          </p>
         </>
       )}
 
@@ -219,6 +236,16 @@ function Verification({
             esté verificada.
           </p>
           <ResendLinkForm />
+          <p className="mt-8 text-sm text-app-muted">
+            ¿Tu cuenta ya está verificada?{' '}
+            <Link
+              to="/login"
+              className="font-bold underline underline-offset-4"
+              style={{ color: 'var(--accent-text)' }}
+            >
+              Inicia sesión
+            </Link>
+          </p>
           <HomeLink />
         </>
       )}

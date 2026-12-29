@@ -169,6 +169,17 @@ describe('AuthProvider al cargar la página', () => {
     expect(probe()).toBe('authenticated|ana@example.com|sin aviso');
   });
 
+  it('si la sesión termina mientras carga, no avisa "Tu sesión terminó"', async () => {
+    fetchMock
+      .mockResolvedValueOnce(session('R1'))
+      .mockResolvedValueOnce(failure('UNAUTHORIZED', 401))
+      .mockResolvedValueOnce(failure('UNAUTHORIZED', 401));
+
+    await renderProvider();
+
+    expect(probe()).toBe('anonymous|sin usuario|sin aviso');
+  });
+
   it('sin VITE_API_URL no llama al servidor', async () => {
     vi.stubEnv('VITE_API_URL', '');
 

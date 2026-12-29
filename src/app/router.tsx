@@ -1,13 +1,17 @@
+import { useEffect } from 'react';
 import {
   createBrowserRouter,
   Link,
   Outlet,
+  useLocation,
+  useNavigate,
   type RouteObject,
 } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 
 import PublicLayout from '../components/layout/PublicLayout';
-import { AuthProvider } from '../contexts/AuthContext';
+import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { LOGIN_PATH } from './paths';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
@@ -34,11 +38,32 @@ function NotFoundPage() {
   );
 }
 
+// Si la sesión vence mientras se usa, lleva a /login y recuerda dónde estaba
+// para volver después de entrar.
+function SessionExpiredRedirect() {
+  const { notice } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (notice !== 'expired' || location.pathname === LOGIN_PATH) return;
+
+    void navigate(LOGIN_PATH, {
+      replace: true,
+      state: { from: `${location.pathname}${location.search}` },
+    });
+    // Solo reacciona al aviso, no a cada cambio de ruta.
+  }, [notice]);
+
+  return null;
+}
+
 // La sesión envuelve todas las rutas: así cualquier pantalla puede saber si
 // hay sesión, y la sesión puede llevar a /login.
 function AuthRoot() {
   return (
     <AuthProvider>
+      <SessionExpiredRedirect />
       <Outlet />
     </AuthProvider>
   );
