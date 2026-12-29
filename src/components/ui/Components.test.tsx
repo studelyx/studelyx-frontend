@@ -8,6 +8,7 @@ import {
 
 import Button from './Button';
 import Card from './Card';
+import LoadingScreen from '../feedback/LoadingScreen';
 import Input from './Input';
 import PasswordInput from './PasswordInput';
 
@@ -257,6 +258,14 @@ describe('Componentes UI de Studelyx', () => {
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByRole('alert').textContent).toBe(
       'Te faltan 3 caracteres.',
+    );
+  });
+
+  it('la pantalla de carga se anuncia al lector de pantalla', () => {
+    render(<LoadingScreen message="Comprobando tu sesión…" />);
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Comprobando tu sesión…',
     );
   });
 });

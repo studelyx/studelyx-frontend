@@ -1,11 +1,13 @@
 import {
   createBrowserRouter,
   Link,
+  Outlet,
   type RouteObject,
 } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 
 import PublicLayout from '../components/layout/PublicLayout';
+import { AuthProvider } from '../contexts/AuthContext';
 import LandingPage from '../pages/LandingPage';
 import RegisterPage from '../pages/RegisterPage';
 import VerifyEmailPage from '../pages/VerifyEmailPage';
@@ -31,27 +33,42 @@ function NotFoundPage() {
   );
 }
 
+// La sesión envuelve todas las rutas: así cualquier pantalla puede saber si
+// hay sesión, y la sesión puede llevar a /login.
+function AuthRoot() {
+  return (
+    <AuthProvider>
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
 export const appRoutes: RouteObject[] = [
   {
-    path: '/',
-    element: <PublicLayout />,
+    element: <AuthRoot />,
     children: [
       {
-        index: true,
-        element: <LandingPage />,
-      },
-      {
-        path: 'registro',
-        element: <RegisterPage />,
-      },
-      {
-        // El backend arma los enlaces del correo con esta ruta exacta.
-        path: 'verify-email',
-        element: <VerifyEmailPage />,
-      },
-      {
-        path: '*',
-        element: <NotFoundPage />,
+        path: '/',
+        element: <PublicLayout />,
+        children: [
+          {
+            index: true,
+            element: <LandingPage />,
+          },
+          {
+            path: 'registro',
+            element: <RegisterPage />,
+          },
+          {
+            // El backend arma los enlaces del correo con esta ruta exacta.
+            path: 'verify-email',
+            element: <VerifyEmailPage />,
+          },
+          {
+            path: '*',
+            element: <NotFoundPage />,
+          },
+        ],
       },
     ],
   },
