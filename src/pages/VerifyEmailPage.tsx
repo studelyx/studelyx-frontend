@@ -129,7 +129,11 @@ function ResendLinkForm() {
         {notice && <Alert tone="success">{notice}</Alert>}
         {failure && <Alert tone="error">{failure}</Alert>}
 
-        <Button type="submit" className="w-full" disabled={cooldown > 0}>
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={sending || cooldown > 0}
+        >
           {sending
             ? 'Enviando…'
             : cooldown > 0
@@ -141,7 +145,13 @@ function ResendLinkForm() {
   );
 }
 
-function Verification({ token }: { token: string }) {
+function Verification({
+  token,
+  onSettled,
+}: {
+  token: string;
+  onSettled: () => void;
+}) {
   const [status, setStatus] = useState<Status>({ kind: 'verifying' });
   const [attempt, setAttempt] = useState(0);
   const [cooldown, setCooldown] = useCountdown();
@@ -154,13 +164,17 @@ function Verification({ token }: { token: string }) {
 
     verifyEmail(token).then(
       (data) => {
-        if (active) setStatus({ kind: 'verified', message: data.message });
+        if (!active) return;
+
+        setStatus({ kind: 'verified', message: data.message });
+        onSettled();
       },
       (error: unknown) => {
         if (!active) return;
 
         if (isInvalidLink(error)) {
           setStatus({ kind: 'invalid' });
+          onSettled();
           return;
         }
 
@@ -173,6 +187,7 @@ function Verification({ token }: { token: string }) {
     return () => {
       active = false;
     };
+    // onSettled no es dependencia: cambia con la URL y repetiría el envío.
   }, [token, attempt, setCooldown]);
 
   // Lleva el foco al resultado para quien usa teclado o lector de pantalla.
@@ -254,9 +269,21 @@ function Verification({ token }: { token: string }) {
 }
 
 export default function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
-  const token = searchParams.get('token') ?? '';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlToken = searchParams.get('token');
+  // Se conserva en el estado para poder quitarlo de la URL.
+  const [token, setToken] = useState(urlToken ?? '');
   const apiReady = isApiConfigured();
+
+  // Si llega otro enlace, se adopta el nuevo token.
+  if (urlToken !== null && urlToken !== token) {
+    setToken(urlToken);
+  }
+
+  function removeToken() {
+    // "replace" evita dejar el token en el historial del navegador.
+    setSearchParams({}, { replace: true, preventScrollReset: true });
+  }
 
   return (
     <main className="page-container">
@@ -288,7 +315,7 @@ export default function VerifyEmailPage() {
 
         {/* La key reinicia el estado si llega otro token. */}
         {apiReady && isEmailLinkToken(token) && (
-          <Verification key={token} token={token} />
+          <Verification key={token} token={token} onSettled={removeToken} />
         )}
       </section>
     </main>

@@ -1,7 +1,13 @@
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router';
 
 import VerifyEmailPage from './VerifyEmailPage';
 
@@ -46,11 +52,22 @@ function newToken(): string {
   return String(tokenCount).padStart(64, 'a');
 }
 
+// Muestra la query actual para comprobar qué queda en la URL.
+// Usa span: <output> tiene rol "status" y chocaría con el mensaje de carga.
+function LocationProbe() {
+  return <span data-testid="search">{useLocation().search}</span>;
+}
+
+function currentSearch() {
+  return screen.getByTestId('search').textContent;
+}
+
 function renderPage(search = '') {
   return render(
     <StrictMode>
       <MemoryRouter initialEntries={[`/verify-email${search}`]}>
         <VerifyEmailPage />
+        <LocationProbe />
       </MemoryRouter>
     </StrictMode>,
   );
@@ -139,6 +156,42 @@ describe('Página de verificación de correo', () => {
     expect(init?.method).toBe('POST');
     expect(JSON.parse(String(init?.body))).toEqual({ token });
     expect(document.activeElement).toBe(heading);
+  });
+
+  it('tras verificar quita el token de la URL y mantiene el resultado', async () => {
+    fetchMock.mockResolvedValue(verified());
+    renderPage(`?token=${newToken()}`);
+
+    await screen.findByRole('heading', { name: 'Correo verificado' });
+
+    await waitFor(() => expect(currentSearch()).toBe(''));
+    expect(
+      screen.getByRole('heading', { name: 'Correo verificado' }),
+    ).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('con un enlace rechazado quita el token de la URL', async () => {
+    fetchMock.mockResolvedValue(failure('INVALID_VERIFICATION_TOKEN', 400));
+    renderPage(`?token=${newToken()}`);
+
+    await screen.findByRole('heading', { name: INVALID_HEADING });
+
+    await waitFor(() => expect(currentSearch()).toBe(''));
+    expect(
+      screen.getByRole('heading', { name: INVALID_HEADING }),
+    ).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('ante un fallo temporal conserva el token en la URL', async () => {
+    const token = newToken();
+    fetchMock.mockResolvedValue(failure('SERVICE_UNAVAILABLE', 503));
+    renderPage(`?token=${token}`);
+
+    await screen.findByRole('button', { name: 'Reintentar' });
+
+    expect(currentSearch()).toBe(`?token=${token}`);
   });
 
   it('no inicia sesión: no manda cookies y no enlaza a /login', async () => {
