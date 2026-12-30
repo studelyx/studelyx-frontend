@@ -13,7 +13,9 @@ import ProtectedRoute from '../components/auth/ProtectedRoute';
 import PrivateLayout from '../components/layout/PrivateLayout';
 import PublicLayout from '../components/layout/PublicLayout';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { ChatScope } from '../contexts/ChatContext';
 import { LOGIN_PATH } from './paths';
+import ChatPage from '../pages/ChatPage';
 import DashboardPage from '../pages/DashboardPage';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
@@ -84,8 +86,19 @@ export const appRoutes: RouteObject[] = [
             element: <ProtectedRoute />,
             children: [
               {
-                path: 'dashboard',
-                element: <DashboardPage />,
+                // La conversación con Studelyx AI se comparte entre estas
+                // páginas y se borra al cerrar sesión o cambiar de cuenta.
+                element: <ChatScope />,
+                children: [
+                  {
+                    path: 'dashboard',
+                    element: <DashboardPage />,
+                  },
+                  {
+                    path: 'chat',
+                    element: <ChatPage />,
+                  },
+                ],
               },
             ],
           },

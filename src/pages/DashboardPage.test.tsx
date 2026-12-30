@@ -362,8 +362,10 @@ describe('Layout privado', () => {
   it('solo enlaza a páginas que existen y cambia el tema', async () => {
     await renderSignedIn();
 
-    for (const link of screen.getAllByRole('link')) {
-      expect(link.getAttribute('href')).toBe('/dashboard');
+    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/chat');
+    for (const href of hrefs) {
+      expect(['/dashboard', '/chat']).toContain(href);
     }
 
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));

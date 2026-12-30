@@ -1,11 +1,16 @@
-import { LogOut, Moon, Sun } from 'lucide-react';
-import { Link, Outlet, ScrollRestoration } from 'react-router';
+import { Bot, LogOut, Moon, Sun, Wallet } from 'lucide-react';
+import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
 
 import { useAuth } from '../../contexts/AuthContext';
 import { useSignOut } from '../../features/auth/useSignOut';
 import { getLogoSrc, useTheme } from '../../hooks/useTheme';
 import Alert from '../ui/Alert';
 import Button from '../ui/Button';
+
+const sections = [
+  { to: '/dashboard', label: 'Mi billetera', icon: Wallet },
+  { to: '/chat', label: 'Asistente', icon: Bot },
+] as const;
 
 // Marco de las páginas con sesión. Solo enlaza a páginas que existen.
 export default function PrivateLayout() {
@@ -65,6 +70,30 @@ export default function PrivateLayout() {
             </Button>
           </div>
         </header>
+
+        {status === 'authenticated' && (
+          <nav
+            aria-label="Secciones"
+            className="mx-auto flex max-w-6xl gap-2 px-5 pb-3"
+          >
+            {sections.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  `inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold transition-colors sm:flex-none sm:px-4 ${
+                    isActive
+                      ? 'border-studelyx-primary bg-app-surface text-app-text'
+                      : 'border-transparent text-app-muted hover:text-app-text'
+                  }`
+                }
+              >
+                <Icon size={18} aria-hidden="true" />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        )}
 
         {error && (
           <div className="mx-auto max-w-6xl px-5 pb-3">
