@@ -6,15 +6,12 @@ import Alert from '../components/ui/Alert';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { readCommonFailure } from '../features/auth/auth.errors';
-import {
-  isApiConfigured,
-  resendVerification,
-  verifyEmail,
-} from '../features/auth/auth.service';
+import { isApiConfigured, verifyEmail } from '../features/auth/auth.service';
 import {
   isEmailLinkToken,
   validateEmail,
 } from '../features/auth/auth.validation';
+import { useResendVerification } from '../features/auth/useResendVerification';
 import { useCountdown } from '../hooks/useCountdown';
 import { ApiError } from '../services/api-client';
 
@@ -50,24 +47,29 @@ function HomeLink() {
   );
 }
 
+function LoginLink() {
+  return (
+    <Link className="home-link" to="/login">
+      Iniciar sesión
+      <ArrowRight size={18} aria-hidden="true" />
+    </Link>
+  );
+}
+
 // Pide un enlace nuevo. El backend responde lo mismo exista o no la cuenta,
 // y tampoco envía correo si ya está verificada: por eso el aviso queda fijo.
 function ResendLinkForm() {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [failure, setFailure] = useState('');
-  const [sending, setSending] = useState(false);
-  const [cooldown, setCooldown] = useCountdown();
-  // El ref bloquea el doble envío antes de que React vuelva a dibujar.
-  const sendingRef = useRef(false);
+  const resend = useResendVerification();
+  const emailError =
+    fieldError || (resend.invalidEmail ? 'Escribe un correo válido.' : '');
 
   async function handleSubmit(event: { preventDefault(): void }) {
     event.preventDefault();
-    if (sendingRef.current || cooldown > 0) return;
+    if (resend.sending || resend.cooldown > 0) return;
 
-    setNotice('');
-    setFailure('');
+    resend.clearMessages();
 
     const found = validateEmail(email);
     if (found) {
@@ -76,24 +78,7 @@ function ResendLinkForm() {
       return;
     }
 
-    sendingRef.current = true;
-    setSending(true);
-
-    try {
-      const data = await resendVerification(email.trim());
-      setNotice(data.message);
-    } catch (error) {
-      if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
-        setFieldError('Escribe un correo válido.');
-      } else {
-        const result = readCommonFailure(error);
-        setFailure(result.message);
-        if (result.retryAfter) setCooldown(result.retryAfter);
-      }
-    } finally {
-      sendingRef.current = false;
-      setSending(false);
-    }
+    await resend.send(email);
   }
 
   return (
@@ -119,25 +104,26 @@ function ResendLinkForm() {
           autoComplete="email"
           aria-describedby="resend-hint"
           value={email}
-          error={fieldError || undefined}
+          error={emailError || undefined}
           onChange={(event) => {
             setEmail(event.target.value);
             setFieldError('');
+            resend.clearInvalidEmail();
           }}
         />
 
-        {notice && <Alert tone="success">{notice}</Alert>}
-        {failure && <Alert tone="error">{failure}</Alert>}
+        {resend.notice && <Alert tone="success">{resend.notice}</Alert>}
+        {resend.failure && <Alert tone="error">{resend.failure}</Alert>}
 
         <Button
           type="submit"
           className="w-full"
-          disabled={sending || cooldown > 0}
+          disabled={resend.sending || resend.cooldown > 0}
         >
-          {sending
+          {resend.sending
             ? 'Enviando…'
-            : cooldown > 0
-              ? `Espera ${cooldown} s`
+            : resend.cooldown > 0
+              ? `Espera ${resend.cooldown} s`
               : 'Enviar otro enlace'}
         </Button>
       </form>
@@ -230,7 +216,15 @@ function Verification({
           <p className="welcome-description">
             Tu cuenta ya está activa. Verificar el correo no inicia sesión.
           </p>
-          <HomeLink />
+          <LoginLink />
+          <p className="mt-6">
+            <Link
+              to="/"
+              className="font-semibold underline underline-offset-4 text-app-muted hover:text-app-text"
+            >
+              Volver al inicio
+            </Link>
+          </p>
         </>
       )}
 
@@ -242,6 +236,16 @@ function Verification({
             esté verificada.
           </p>
           <ResendLinkForm />
+          <p className="mt-8 text-sm text-app-muted">
+            ¿Tu cuenta ya está verificada?{' '}
+            <Link
+              to="/login"
+              className="font-bold underline underline-offset-4"
+              style={{ color: 'var(--accent-text)' }}
+            >
+              Inicia sesión
+            </Link>
+          </p>
           <HomeLink />
         </>
       )}

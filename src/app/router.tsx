@@ -1,12 +1,19 @@
+import { useEffect } from 'react';
 import {
   createBrowserRouter,
   Link,
+  Outlet,
+  useLocation,
+  useNavigate,
   type RouteObject,
 } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 
 import PublicLayout from '../components/layout/PublicLayout';
+import { AuthProvider, useAuth } from '../contexts/AuthContext';
+import { LOGIN_PATH } from './paths';
 import LandingPage from '../pages/LandingPage';
+import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import VerifyEmailPage from '../pages/VerifyEmailPage';
 
@@ -31,27 +38,67 @@ function NotFoundPage() {
   );
 }
 
+// Si la sesión vence mientras se usa, lleva a /login y recuerda dónde estaba
+// para volver después de entrar.
+function SessionExpiredRedirect() {
+  const { notice } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (notice !== 'expired' || location.pathname === LOGIN_PATH) return;
+
+    void navigate(LOGIN_PATH, {
+      replace: true,
+      state: { from: `${location.pathname}${location.search}` },
+    });
+    // Solo reacciona al aviso, no a cada cambio de ruta.
+  }, [notice]);
+
+  return null;
+}
+
+// La sesión envuelve todas las rutas: así cualquier pantalla puede saber si
+// hay sesión, y la sesión puede llevar a /login.
+function AuthRoot() {
+  return (
+    <AuthProvider>
+      <SessionExpiredRedirect />
+      <Outlet />
+    </AuthProvider>
+  );
+}
+
 export const appRoutes: RouteObject[] = [
   {
-    path: '/',
-    element: <PublicLayout />,
+    element: <AuthRoot />,
     children: [
       {
-        index: true,
-        element: <LandingPage />,
-      },
-      {
-        path: 'registro',
-        element: <RegisterPage />,
-      },
-      {
-        // El backend arma los enlaces del correo con esta ruta exacta.
-        path: 'verify-email',
-        element: <VerifyEmailPage />,
-      },
-      {
-        path: '*',
-        element: <NotFoundPage />,
+        path: '/',
+        element: <PublicLayout />,
+        children: [
+          {
+            index: true,
+            element: <LandingPage />,
+          },
+          {
+            path: 'registro',
+            element: <RegisterPage />,
+          },
+          {
+            path: 'login',
+            element: <LoginPage />,
+          },
+          {
+            // El backend arma los enlaces del correo con esta ruta exacta.
+            path: 'verify-email',
+            element: <VerifyEmailPage />,
+          },
+          {
+            path: '*',
+            element: <NotFoundPage />,
+          },
+        ],
       },
     ],
   },

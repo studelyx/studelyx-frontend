@@ -39,6 +39,17 @@ export interface ApiRequestOptions {
   accessToken?: string;
   // Solo login, refresh y logout necesitan la cookie.
   includeCredentials?: boolean;
+  // Permite cancelar el pedido, por ejemplo al vencer un límite de tiempo.
+  // Un pedido cancelado llega como error de red.
+  signal?: AbortSignal;
+}
+
+function networkError(): ApiError {
+  return new ApiError({
+    kind: 'network',
+    code: 'NETWORK_ERROR',
+    message: 'No pudimos conectar con el servidor.',
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -84,7 +95,8 @@ export async function apiRequest<T>(
   path: `/${string}`,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { method = 'GET', body, accessToken, includeCredentials } = options;
+  const { method = 'GET', body, accessToken, includeCredentials, signal } =
+    options;
   const baseUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
 
   if (!baseUrl) {
@@ -113,18 +125,18 @@ export async function apiRequest<T>(
       headers,
       body: body ? JSON.stringify(body) : undefined,
       credentials: includeCredentials ? 'include' : 'omit',
+      ...(signal ? { signal } : {}),
     });
   } catch {
-    // Incluye servidor apagado y bloqueos de CORS.
-    throw new ApiError({
-      kind: 'network',
-      code: 'NETWORK_ERROR',
-      message: 'No pudimos conectar con el servidor.',
-    });
+    // Incluye servidor apagado, bloqueos de CORS y pedidos cancelados.
+    throw networkError();
   }
 
   if (!response.ok) {
-    throw await toHttpError(response);
+    const error = await toHttpError(response);
+    // Cancelado mientras se leía la respuesta: no se sabe qué decía.
+    if (signal?.aborted) throw networkError();
+    throw error;
   }
 
   if (response.status === 204) {
@@ -134,6 +146,7 @@ export async function apiRequest<T>(
   try {
     return (await response.json()) as T;
   } catch {
+    if (signal?.aborted) throw networkError();
     throw new ApiError({
       kind: 'invalid-response',
       code: 'INVALID_RESPONSE',

@@ -80,9 +80,15 @@ function requestResend(email: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Enviar otro enlace' }));
 }
 
-function expectOnlyHomeLinks() {
-  for (const link of screen.getAllByRole('link')) {
-    expect(link.getAttribute('href')).toBe('/');
+// Solo enlaza al inicio y a /login: nada de rutas que no existen.
+function expectOnlyHomeAndLoginLinks() {
+  const hrefs = screen
+    .getAllByRole('link')
+    .map((link) => link.getAttribute('href'));
+
+  expect(hrefs).toContain('/login');
+  for (const href of hrefs) {
+    expect(['/', '/login']).toContain(href);
   }
 }
 
@@ -194,7 +200,7 @@ describe('Página de verificación de correo', () => {
     expect(currentSearch()).toBe(`?token=${token}`);
   });
 
-  it('no inicia sesión: no manda cookies y no enlaza a /login', async () => {
+  it('no inicia sesión: no manda cookies y ofrece ir a /login', async () => {
     fetchMock.mockResolvedValue(verified());
     renderPage(`?token=${newToken()}`);
 
@@ -202,7 +208,7 @@ describe('Página de verificación de correo', () => {
 
     expect(fetchMock.mock.calls[0][1]?.credentials).toBe('omit');
     expect(screen.getByText(/no inicia sesión/)).toBeTruthy();
-    expectOnlyHomeLinks();
+    expectOnlyHomeAndLoginLinks();
   });
 
   it('si el enlace se usó o venció avisa que la cuenta puede estar verificada', async () => {
@@ -218,7 +224,7 @@ describe('Página de verificación de correo', () => {
       screen.getByRole('heading', { name: 'Pedir otro enlace' }),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
-    expectOnlyHomeLinks();
+    expectOnlyHomeAndLoginLinks();
   });
 
   it('demasiados intentos no se muestra como enlace inválido', async () => {
