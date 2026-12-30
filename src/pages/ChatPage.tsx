@@ -155,6 +155,8 @@ export default function ChatPage() {
             id="chat-message"
             rows={3}
             className="ui-field__input resize-y"
+            // readOnly y no disabled: mientras se envía no se pierde el foco.
+            readOnly={sending}
             value={draft}
             aria-describedby="chat-notice chat-hint"
             aria-invalid={tooLong ? true : undefined}

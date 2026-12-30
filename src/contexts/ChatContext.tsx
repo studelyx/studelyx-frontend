@@ -142,9 +142,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       } catch (failure) {
         if (generationRef.current !== generation) return;
 
-        // El mensaje que falló sale de la conversación y vuelve al campo.
+        // El mensaje que falló sale de la conversación. Si se había escrito,
+        // vuelve al campo; si era una pregunta sugerida, el borrador no se toca.
         setMessages(previous);
-        setDraft(raw);
+        if (text === undefined) setDraft(raw);
 
         // La sesión cambió o terminó: la sesión ya se encarga de la pantalla.
         if (failure instanceof SessionChangedError || isSessionEndedError(failure)) {
