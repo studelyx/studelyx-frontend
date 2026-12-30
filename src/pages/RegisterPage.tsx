@@ -20,8 +20,7 @@ import {
 } from '../features/auth/auth.service';
 import {
   countPasswordCharacters,
-  PASSWORD_MAX,
-  PASSWORD_MIN,
+  getPasswordHint,
   toRegisterRequest,
   validateRegisterForm,
   type RegisterFormErrors,
@@ -78,26 +77,6 @@ interface Failure {
   message: string;
   fields: RegisterFormErrors;
   retryAfter?: number;
-}
-
-// Orienta sobre la longitud; el backend decide si acepta la contraseña.
-function getPasswordHint(length: number): string {
-  if (length === 0) {
-    return `Usa de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres. Una frase fácil de recordar funciona bien; se permiten espacios y símbolos.`;
-  }
-
-  if (length < PASSWORD_MIN) {
-    const missing = PASSWORD_MIN - length;
-    return missing === 1
-      ? 'Te falta 1 carácter.'
-      : `Te faltan ${missing} caracteres.`;
-  }
-
-  if (length > PASSWORD_MAX) {
-    return `Superaste el máximo de ${PASSWORD_MAX} caracteres.`;
-  }
-
-  return 'Longitud correcta.';
 }
 
 // Traduce los códigos propios del registro; el resto es común a la API.

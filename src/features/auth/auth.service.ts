@@ -4,6 +4,7 @@ import type {
   MessageData,
   RegisterData,
   RegisterRequest,
+  ResetPasswordData,
   VerifyEmailData,
 } from './auth.types';
 
@@ -50,4 +51,26 @@ export function verifyEmail(token: string): Promise<VerifyEmailData> {
   request.catch(() => verifications.delete(token));
 
   return request;
+}
+
+export async function requestPasswordReset(email: string): Promise<MessageData> {
+  const response = await apiRequest<ApiData<MessageData>>(
+    '/auth/forgot-password',
+    { method: 'POST', body: { email } },
+  );
+
+  return response.data;
+}
+
+// No inicia sesión: el backend revoca todas las sesiones anteriores.
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<ResetPasswordData> {
+  const response = await apiRequest<ApiData<ResetPasswordData>>(
+    '/auth/reset-password',
+    { method: 'POST', body: { token, newPassword } },
+  );
+
+  return response.data;
 }

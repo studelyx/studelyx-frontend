@@ -41,6 +41,26 @@ export function validatePassword(password: string): string | undefined {
   return undefined;
 }
 
+// Orienta sobre la longitud; el backend decide si acepta la contraseña.
+export function getPasswordHint(length: number): string {
+  if (length === 0) {
+    return `Usa de ${PASSWORD_MIN} a ${PASSWORD_MAX} caracteres. Una frase fácil de recordar funciona bien; se permiten espacios y símbolos.`;
+  }
+
+  if (length < PASSWORD_MIN) {
+    const missing = PASSWORD_MIN - length;
+    return missing === 1
+      ? 'Te falta 1 carácter.'
+      : `Te faltan ${missing} caracteres.`;
+  }
+
+  if (length > PASSWORD_MAX) {
+    return `Superaste el máximo de ${PASSWORD_MAX} caracteres.`;
+  }
+
+  return 'Longitud correcta.';
+}
+
 export function validateEmail(email: string): string | undefined {
   const trimmed = email.trim();
 

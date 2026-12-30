@@ -3,11 +3,13 @@ import { useRef, useState } from 'react';
 import { useCountdown } from '../../hooks/useCountdown';
 import { ApiError } from '../../services/api-client';
 import { readCommonFailure } from './auth.errors';
-import { resendVerification } from './auth.service';
+import { requestPasswordReset, resendVerification } from './auth.service';
+import type { MessageData } from './auth.types';
 
-// Pide otro enlace de verificación. El backend responde lo mismo exista o no
-// la cuenta, así que el mensaje de éxito nunca revela si el correo existe.
-export function useResendVerification() {
+// Envía un pedido con un correo (otro enlace de verificación, recuperar la
+// contraseña). El backend responde lo mismo exista o no la cuenta, así que
+// el mensaje de éxito nunca revela si el correo existe.
+function useEmailRequest(request: (email: string) => Promise<MessageData>) {
   const [notice, setNotice] = useState('');
   const [failure, setFailure] = useState('');
   // El servidor rechazó el formato del correo.
@@ -36,7 +38,7 @@ export function useResendVerification() {
     setSending(true);
 
     try {
-      const data = await resendVerification(email.trim());
+      const data = await request(email.trim());
       setNotice(data.message);
     } catch (error) {
       if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
@@ -62,4 +64,12 @@ export function useResendVerification() {
     failure,
     invalidEmail,
   };
+}
+
+export function useResendVerification() {
+  return useEmailRequest(resendVerification);
+}
+
+export function usePasswordResetRequest() {
+  return useEmailRequest(requestPasswordReset);
 }
