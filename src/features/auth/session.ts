@@ -390,3 +390,12 @@ export function logout(): Promise<{ confirmed: boolean }> {
     return { confirmed: true };
   });
 }
+
+// Después de cambiar la contraseña el backend revocó todas las sesiones: se
+// borra la de este navegador sin llamar al servidor, se descartan las
+// respuestas en curso y se avisa a las otras pestañas para que comprueben.
+export function discardSession() {
+  startNewEpoch();
+  clearLocalSession();
+  broadcast('signed-out');
+}

@@ -407,6 +407,24 @@ describe('Cierre de sesión', () => {
   });
 });
 
+describe('Después de cambiar la contraseña', () => {
+  it('descarta la sesión local, avisa y no guarda una llave que llega tarde', async () => {
+    const tab = await openTab();
+    await signIn(tab, 'L1');
+    FakeChannel.posted = [];
+    const pendingRefresh = deferred<Response>();
+    fetchMock.mockImplementationOnce(() => pendingRefresh.promise);
+
+    const refreshing = tab.refreshSession().catch((error: unknown) => error);
+    tab.discardSession();
+    pendingRefresh.resolve(session('VIEJA'));
+
+    await expect(refreshing).resolves.toBeInstanceOf(tab.SessionChangedError);
+    expect(tab.hasAccessToken()).toBe(false);
+    expect(FakeChannel.posted).toEqual([{ type: 'signed-out' }]);
+  });
+});
+
 describe('Varias pestañas', () => {
   it('si otra pestaña inicia sesión, esta borra su llave y vuelve a comprobar', async () => {
     const tabA = await openTab();
