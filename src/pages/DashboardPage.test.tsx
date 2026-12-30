@@ -250,6 +250,57 @@ describe('Ruta protegida', () => {
     ).toBeTruthy();
     expect(screen.getByText('Tu billetera')).toBeTruthy();
   });
+
+  it('si la sesión vence en el dashboard, avisa en /login y después vuelve', async () => {
+    // La billetera queda pendiente para hacer vencer la sesión ya adentro.
+    const pendingWallet = deferred<Response>();
+    fetchMock
+      .mockResolvedValueOnce(session('R1'))
+      .mockResolvedValueOnce(me('ana', 'Ana'))
+      .mockImplementationOnce(() => pendingWallet.promise);
+    const router = await renderAt('/dashboard');
+    await settle();
+
+    expect(router.state.location.pathname).toBe('/dashboard');
+    expect(screen.getByText('Cargando tus saldos…')).toBeTruthy();
+
+    // /wallet responde 401 y la renovación también: la sesión terminó.
+    fetchMock.mockResolvedValueOnce(failure('UNAUTHORIZED', 401));
+    await act(async () => {
+      pendingWallet.resolve(failure('UNAUTHORIZED', 401));
+      await new Promise((done) => setTimeout(done, 0));
+    });
+    await settle();
+
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.state).toEqual({ from: '/dashboard' });
+    expect(
+      screen.getByText('Tu sesión terminó. Vuelve a iniciar sesión.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Tu billetera')).toBeNull();
+
+    fetchMock.mockResolvedValueOnce(loggedIn('ana')).mockResolvedValueOnce(wallet());
+    fireEvent.change(screen.getByLabelText('Correo electrónico'), {
+      target: { value: 'ana@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Contraseña'), {
+      target: { value: PASSWORD },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Iniciar sesión' }));
+    await settle();
+    await settle();
+
+    expect(router.state.location.pathname).toBe('/dashboard');
+    expect(screen.getByText('100.00')).toBeTruthy();
+    expect(paths()).toEqual([
+      '/auth/refresh',
+      '/auth/me',
+      '/wallet',
+      '/auth/refresh',
+      '/auth/login',
+      '/wallet',
+    ]);
+  });
 });
 
 describe('Dashboard', () => {
