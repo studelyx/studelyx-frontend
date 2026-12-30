@@ -279,6 +279,39 @@ describe('Studelyx AI', () => {
     expect(chatBodies()[1].history).toEqual([]);
   });
 
+  it('mientras se envía, el campo queda de solo lectura y el mensaje fallido vuelve a él', async () => {
+    await renderChat();
+    const pending = deferred<Response>();
+    fetchMock.mockImplementationOnce(() => pending.promise);
+    textarea().focus();
+
+    await sendWithEnter('primer mensaje');
+
+    expect(textarea().readOnly).toBe(true);
+    expect(textarea().disabled).toBe(false);
+    expect(document.activeElement).toBe(textarea());
+
+    pending.resolve(failure('CHAT_UNAVAILABLE', 503));
+    await settle();
+
+    expect(textarea().readOnly).toBe(false);
+    expect(textarea().value).toBe('primer mensaje');
+  });
+
+  it('si falla una pregunta sugerida, el borrador no se toca', async () => {
+    await renderChat();
+    type('mi borrador');
+    fetchMock.mockResolvedValueOnce(failure('CHAT_UNAVAILABLE', 503));
+
+    fireEvent.click(screen.getByRole('button', { name: '¿Qué es un tipo de cambio?' }));
+    await settle();
+
+    expect(screen.getByRole('alert').textContent).toMatch(/no está disponible/);
+    expect(textarea().value).toBe('mi borrador');
+    // La pregunta sigue a la vista para volver a tocarla.
+    expect(screen.getByRole('button', { name: '¿Qué es un tipo de cambio?' })).toBeTruthy();
+  });
+
   it('con demasiados mensajes espera lo que pide el servidor', async () => {
     await renderChat();
     fetchMock.mockResolvedValueOnce(
