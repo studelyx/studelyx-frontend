@@ -194,14 +194,16 @@ export default function ResetPasswordPage() {
   return (
     <main className="min-h-[calc(100svh-84px)] bg-app-background px-5 py-14 sm:py-20">
       <section className="mx-auto min-w-0 max-w-xl">
-        <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-app-muted/20 bg-app-surface px-4 py-2 text-xs font-bold leading-5">
-          <KeyRound size={17} className="shrink-0" aria-hidden="true" />
-          RECUPERAR CONTRASEÑA
-        </span>
+        <div className="flex flex-col items-start gap-8 sm:gap-10">
+          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-app-muted/20 bg-app-surface px-4 py-2 text-xs font-bold leading-5">
+            <KeyRound size={17} className="shrink-0" aria-hidden="true" />
+            RECUPERAR CONTRASEÑA
+          </span>
 
-        <h1 className="mt-8 text-4xl font-extrabold leading-[1.3] tracking-tight sm:text-5xl sm:leading-tight">
-          Elige una contraseña nueva
-        </h1>
+          <h1 className="text-4xl font-extrabold leading-[1.3] tracking-tight sm:text-5xl sm:leading-tight">
+            Elige una contraseña nueva
+          </h1>
+        </div>
 
         {!isApiConfigured() ? (
           <div
