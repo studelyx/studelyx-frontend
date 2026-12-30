@@ -167,7 +167,7 @@ describe('Página /login', () => {
     expect(paths()).toEqual(['/auth/refresh']);
   });
 
-  it('con datos correctos inicia sesión y va al inicio', async () => {
+  it('con datos correctos inicia sesión y va al dashboard', async () => {
     fetchMock.mockResolvedValueOnce(noSession());
     const router = await renderAt('/login');
     fetchMock.mockResolvedValueOnce(loggedIn());
@@ -182,7 +182,7 @@ describe('Página /login', () => {
       email: 'ana@example.com',
       password: PASSWORD,
     });
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/dashboard');
   });
 
   it('vuelve a la ruta interna que lo mandó a /login', async () => {
@@ -321,7 +321,7 @@ describe('Página /login', () => {
       .mockResolvedValueOnce(json({ data: user('ana') }, 200));
     const router = await renderAt('/login');
 
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/dashboard');
     expect(screen.queryByLabelText('Contraseña')).toBeNull();
   });
 
