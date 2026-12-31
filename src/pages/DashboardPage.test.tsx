@@ -377,6 +377,69 @@ describe('Dashboard', () => {
     expect(cards()).toHaveLength(4);
   });
 
+  it('si /wallet no responde, a los 20 s muestra el error con Reintentar sin cerrar la sesión', async () => {
+    // Relojes simulados solo para setTimeout: así no se esperan 20 s reales.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const tick = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+
+    try {
+      const signals: AbortSignal[] = [];
+      fetchMock
+        .mockResolvedValueOnce(session('R1'))
+        .mockResolvedValueOnce(me('ana', 'Ana'))
+        .mockImplementationOnce(
+          (_url, init) =>
+            new Promise<Response>((_resolve, reject) => {
+              const signal = init?.signal as AbortSignal;
+              signals.push(signal);
+              signal.addEventListener('abort', () =>
+                reject(new DOMException('Cancelado', 'AbortError')),
+              );
+            }),
+        );
+
+      vi.resetModules();
+      const { appRoutes } = await import('../app/router');
+      const router = createMemoryRouter(appRoutes, {
+        initialEntries: ['/dashboard'],
+      });
+      render(<RouterProvider router={router} />);
+      await tick(0);
+
+      expect(screen.getByText('Cargando tus saldos…')).toBeTruthy();
+      await tick(19_999);
+      expect(screen.getByText('Cargando tus saldos…')).toBeTruthy();
+
+      await tick(1);
+
+      expect(signals[0].aborted).toBe(true);
+      expect(screen.getByRole('alert')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+      // La sesión sigue abierta: misma página, saludo y botón de salir.
+      expect(router.state.location.pathname).toBe('/dashboard');
+      expect(screen.getByRole('heading', { name: 'Hola, Ana' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeTruthy();
+      expect(paths()).toEqual(['/auth/refresh', '/auth/me', '/wallet']);
+
+      fetchMock.mockResolvedValueOnce(wallet());
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+      await tick(0);
+
+      expect(cards()).toHaveLength(4);
+      expect(paths()).toEqual([
+        '/auth/refresh',
+        '/auth/me',
+        '/wallet',
+        '/wallet',
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('si otra pestaña entra con otra cuenta, no muestra los saldos anteriores', async () => {
     await renderSignedIn();
     expect(screen.getByText('100.00')).toBeTruthy();
