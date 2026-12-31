@@ -38,6 +38,10 @@ const notices: Record<SessionNotice, { tone: 'info' | 'success'; text: string }>
       text: 'Tu sesión terminó. Vuelve a iniciar sesión.',
     },
     'signed-out': { tone: 'success', text: 'Cerraste sesión.' },
+    'password-reset': {
+      tone: 'success',
+      text: 'Cambiaste tu contraseña. Inicia sesión con la nueva.',
+    },
     'logout-unconfirmed': {
       tone: 'info',
       text: 'No pudimos confirmar el cierre en el servidor. En este navegador ya no hay una sesión activa.',
@@ -236,6 +240,16 @@ function LoginForm() {
             setErrors((current) => ({ ...current, password: undefined }));
           }}
         />
+
+        <p className="-mt-2 text-sm">
+          <Link
+            to="/forgot-password"
+            className="font-bold underline underline-offset-4"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
 
         {formError && (
           <div ref={formErrorRef} tabIndex={-1} className="outline-none">

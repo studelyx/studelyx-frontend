@@ -19,6 +19,8 @@ import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import VerifyEmailPage from '../pages/VerifyEmailPage';
+import ForgotPasswordPage from '../pages/ForgotPasswordPage';
+import ResetPasswordPage from '../pages/ResetPasswordPage';
 
 function NotFoundPage() {
   return (
@@ -111,6 +113,15 @@ export const appRoutes: RouteObject[] = [
             // El backend arma los enlaces del correo con esta ruta exacta.
             path: 'verify-email',
             element: <VerifyEmailPage />,
+          },
+          {
+            path: 'forgot-password',
+            element: <ForgotPasswordPage />,
+          },
+          {
+            // El backend arma los enlaces del correo con esta ruta exacta.
+            path: 'reset-password',
+            element: <ResetPasswordPage />,
           },
           {
             path: '*',

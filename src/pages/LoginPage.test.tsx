@@ -125,7 +125,7 @@ afterEach(() => {
 });
 
 describe('Página /login', () => {
-  it('muestra el formulario con autocompletado y enlace a crear cuenta', async () => {
+  it('muestra el formulario con autocompletado y enlaces a crear cuenta y recuperar', async () => {
     fetchMock.mockResolvedValueOnce(noSession());
     await renderAt('/login');
 
@@ -146,8 +146,11 @@ describe('Página /login', () => {
         .getByRole('link', { name: 'Crear cuenta' })
         .getAttribute('href'),
     ).toBe('/registro');
-    // La recuperación todavía no existe: no se enlaza para no dar 404.
-    expect(screen.queryByText(/olvidaste/i)).toBeNull();
+    expect(
+      screen
+        .getByRole('link', { name: '¿Olvidaste tu contraseña?' })
+        .getAttribute('href'),
+    ).toBe('/forgot-password');
     // Primera visita sin cookie: ningún aviso de sesión terminada.
     expect(screen.queryByText(/Tu sesión terminó/)).toBeNull();
   });

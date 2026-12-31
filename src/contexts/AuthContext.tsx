@@ -12,6 +12,7 @@ import {
 import { isApiConfigured } from '../features/auth/auth.service';
 import type { UserSelf } from '../features/auth/auth.types';
 import {
+  discardSession,
   login,
   logout,
   restoreSession,
@@ -28,7 +29,11 @@ export type AuthStatus =
   | 'unavailable';
 
 // Motivo por el que se terminó la sesión, para avisarlo en /login.
-export type SessionNotice = 'expired' | 'signed-out' | 'logout-unconfirmed';
+export type SessionNotice =
+  | 'expired'
+  | 'signed-out'
+  | 'logout-unconfirmed'
+  | 'password-reset';
 
 interface AuthState {
   status: AuthStatus;
@@ -39,6 +44,8 @@ interface AuthState {
 export interface AuthContextValue extends AuthState {
   signIn: (email: string, password: string) => Promise<UserSelf>;
   signOut: () => Promise<void>;
+  // Tras cambiar la contraseña: deja este navegador sin sesión.
+  discardAfterPasswordReset: () => void;
   retry: () => void;
   clearNotice: () => void;
 }
@@ -154,6 +161,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const discardAfterPasswordReset = useCallback(() => {
+    discardSession();
+    checkRef.current += 1;
+    checkingRef.current = false;
+    setState({ status: 'anonymous', user: null, notice: 'password-reset' });
+  }, []);
+
   const clearNotice = useCallback(() => {
     setState((current) =>
       current.notice ? { ...current, notice: null } : current,
@@ -161,8 +175,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, signIn, signOut, retry: check, clearNotice }),
-    [state, signIn, signOut, check, clearNotice],
+    () => ({
+      ...state,
+      signIn,
+      signOut,
+      discardAfterPasswordReset,
+      retry: check,
+      clearNotice,
+    }),
+    [state, signIn, signOut, discardAfterPasswordReset, check, clearNotice],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
