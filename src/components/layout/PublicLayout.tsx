@@ -1,19 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogIn, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import {
   Link,
   Outlet,
   ScrollRestoration,
   useLocation,
-  useNavigate,
 } from 'react-router';
 
 import { LOGIN_PATH } from '../../app/paths';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSignOut } from '../../features/auth/useSignOut';
+import { getLogoSrc, useTheme } from '../../hooks/useTheme';
 import Alert from '../ui/Alert';
 import Button from '../ui/Button';
-
-type Theme = 'light' | 'dark';
 
 const navigationLinks = [
   { label: 'Inicio', section: 'inicio' },
@@ -25,56 +24,34 @@ const navigationLinks = [
 
 type SectionId = (typeof navigationLinks)[number]['section'];
 
-function getInitialTheme(): Theme {
-  const storedTheme = localStorage.getItem('studelyx-theme');
-
-  if (storedTheme === 'light' || storedTheme === 'dark') {
-    return storedTheme;
-  }
-
-  if (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  ) {
-    return 'dark';
-  }
-
-  return 'light';
-}
-
 function getSectionHref(section: SectionId): string {
   return `/#${section}`;
 }
 
 export default function PublicLayout() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] =
     useState<SectionId | null>('inicio');
 
   const location = useLocation();
-  const navigate = useNavigate();
-  const { status, user, signOut } = useAuth();
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState('');
-  // El ref bloquea el doble clic antes de que React vuelva a dibujar.
-  const signingOutRef = useRef(false);
+  const { status, user } = useAuth();
+  const {
+    signOut,
+    signingOut,
+    error: signOutError,
+    clearError: clearSignOutError,
+  } = useSignOut();
   const signedIn = status === 'authenticated';
   // Mientras se comprueba la sesión no se muestra ningún botón de sesión.
   const showSessionLinks = status === 'anonymous' || status === 'unavailable';
-
-  // Persistencia del tema.
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('studelyx-theme', theme);
-  }, [theme]);
 
   // Cerrar el menú al cambiar de ubicación mediante
   // navegación normal o historial del navegador.
   useEffect(() => {
     setMenuOpen(false);
-    setSignOutError('');
-  }, [location.key]);
+    clearSignOutError();
+  }, [location.key, clearSignOutError]);
 
   // Identificación de la sección activa.
   useEffect(() => {
@@ -125,33 +102,6 @@ export default function PublicLayout() {
     };
   }, [location.pathname, location.hash]);
 
-  // Solo un 204 del servidor confirma el cierre. Si no responde, la sesión
-  // sigue abierta y se avisa, sin decir que se cerró.
-  async function handleSignOut() {
-    if (signingOutRef.current) return;
-
-    signingOutRef.current = true;
-    setSigningOut(true);
-    setSignOutError('');
-
-    try {
-      await signOut();
-      setMenuOpen(false);
-      void navigate(LOGIN_PATH);
-    } catch {
-      setSignOutError('No pudimos cerrar la sesión. Inténtalo de nuevo.');
-    } finally {
-      signingOutRef.current = false;
-      setSigningOut(false);
-    }
-  }
-
-  function toggleTheme() {
-    setTheme((current) =>
-      current === 'dark' ? 'light' : 'dark',
-    );
-  }
-
   function isSectionActive(section: SectionId) {
     return (
       location.pathname === '/' &&
@@ -171,12 +121,7 @@ export default function PublicLayout() {
           >
             <img
               className="site-brand__logo"
-              // El logo oscuro tiene el texto blanco para leerse sobre fondo oscuro.
-              src={
-                theme === 'dark'
-                  ? '/brand/studelyx-logo-dark.webp'
-                  : '/brand/studelyx-logo.webp'
-              }
+              src={getLogoSrc(theme)}
               alt="Studelyx, billetera para estudiantes"
               width={168}
               height={38}
@@ -236,7 +181,7 @@ export default function PublicLayout() {
                 size="sm"
                 className="hidden! gap-2 lg:inline-flex!"
                 disabled={signingOut}
-                onClick={() => void handleSignOut()}
+                onClick={() => void signOut(() => setMenuOpen(false))}
               >
                 <LogOut size={18} aria-hidden="true" />
                 {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}
@@ -352,7 +297,7 @@ export default function PublicLayout() {
                     variant="secondary"
                     className="w-full gap-2"
                     disabled={signingOut}
-                    onClick={() => void handleSignOut()}
+                    onClick={() => void signOut(() => setMenuOpen(false))}
                   >
                     <LogOut size={18} aria-hidden="true" />
                     {signingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}

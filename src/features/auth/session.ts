@@ -36,15 +36,10 @@ export class SessionChangedError extends Error {
 }
 
 const LOCK_NAME = 'studelyx-auth-session';
-// Si el servidor no responde en este tiempo, el pedido se cancela y el turno
-// queda libre: un pedido colgado no puede bloquear a las demás pestañas.
+// Si el servidor no responde en este tiempo, el pedido se cancela: un pedido
+// de sesión colgado no bloquea el turno de las demás pestañas, y uno privado
+// (como /wallet) no deja la pantalla cargando para siempre.
 export const SESSION_TIMEOUT_MS = 20_000;
-const TIMED_PATHS = new Set([
-  '/auth/login',
-  '/auth/refresh',
-  '/auth/me',
-  '/auth/logout',
-]);
 const CHANNEL_NAME = 'studelyx-auth';
 
 // Códigos con los que el backend da la sesión por terminada.
@@ -83,14 +78,13 @@ export function hasAccessToken(): boolean {
 
 // --- Pedidos con límite de tiempo ------------------------------------------
 
-// Al vencer se cancela el pedido y se responde como error de red. Para un
-// refresh eso es un resultado incierto: no se reintenta y no cierra la sesión.
+// Vale para todos los pedidos que pasan por acá. Al vencer se cancela el
+// pedido y se responde como error de red: no cierra la sesión. Para un refresh
+// es un resultado incierto, así que tampoco se reintenta.
 function send<T>(
   path: `/${string}`,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  if (!TIMED_PATHS.has(path)) return apiRequest<T>(path, options);
-
   const controller = new AbortController();
   const outer = options.signal;
   const cancel = () => controller.abort();
