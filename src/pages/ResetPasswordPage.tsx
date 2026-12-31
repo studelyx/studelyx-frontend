@@ -106,14 +106,15 @@ function ResetForm({
       }
 
       if (error instanceof ApiError && error.code === 'VALIDATION_ERROR') {
+        // Los problemas del enlace llegan como INVALID_PASSWORD_RESET_TOKEN.
+        // Aquí se rechazó lo enviado: el enlace se conserva para reintentar,
+        // venga o no el detalle del campo.
         const detail = error.details.find((item) => item.field === 'newPassword');
-        if (detail) {
-          setFieldError(detail.message);
-          document.getElementById('reset-password')?.focus();
-          return;
-        }
-        // El error es del token: el enlace no sirve.
-        onInvalid();
+        setFieldError(
+          detail?.message ??
+            'El servidor no aceptó esta contraseña. Prueba con otra.',
+        );
+        document.getElementById('reset-password')?.focus();
         return;
       }
 

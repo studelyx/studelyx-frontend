@@ -285,6 +285,23 @@ describe('/reset-password', () => {
     expect(screen.queryByRole('heading', { name: 'El enlace no es válido' })).toBeNull();
   });
 
+  it('si el rechazo llega sin detalle del campo, conserva el enlace', async () => {
+    const token = newToken();
+    fetchMock.mockResolvedValueOnce(noSession());
+    const router = await renderAt(`/reset-password?token=${token}`);
+    fetchMock.mockResolvedValueOnce(failure('VALIDATION_ERROR', 400));
+
+    typeIn('Contraseña nueva', NEW_PASSWORD);
+    click('Guardar contraseña nueva');
+    await settle();
+
+    expect(screen.getByRole('alert').textContent).toBe(
+      'El servidor no aceptó esta contraseña. Prueba con otra.',
+    );
+    expect(screen.queryByRole('heading', { name: 'El enlace no es válido' })).toBeNull();
+    expect(router.state.location.search).toBe(`?token=${token}`);
+  });
+
   it('con demasiados intentos espera y conserva el enlace', async () => {
     const token = newToken();
     fetchMock.mockResolvedValueOnce(noSession());
