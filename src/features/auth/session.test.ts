@@ -620,17 +620,25 @@ describe('Límite de tiempo', () => {
     expect(events).toEqual([]);
   });
 
-  it('las llamadas que no son de sesión no tienen este límite', async () => {
+  it('las llamadas privadas también vencen, como error de red y sin cerrar la sesión', async () => {
     const tab = await openTab();
+    const events: unknown[] = [];
+    tab.subscribeToSession((event) => events.push(event));
     await signIn(tab, 'L1');
-    fetchMock.mockImplementationOnce(hangUntilAborted([]));
+    const signals: AbortSignal[] = [];
+    fetchMock.mockImplementationOnce(hangUntilAborted(signals));
 
-    let settled = false;
-    void tab.authorizedRequest('/wallets').finally(() => {
-      settled = true;
-    });
-    await vi.advanceTimersByTimeAsync(tab.SESSION_TIMEOUT_MS * 2);
+    const request = tab.authorizedRequest('/wallets').catch((error) => error);
+    await vi.advanceTimersByTimeAsync(tab.SESSION_TIMEOUT_MS - 1);
+    expect(signals[0].aborted).toBe(false);
 
-    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(request).resolves.toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(signals[0].aborted).toBe(true);
+    // No se intenta renovar ni se cierra la sesión.
+    expect(calls().map((call) => call.path)).toEqual(['/auth/login', '/wallets']);
+    expect(events).toEqual([]);
+    expect(tab.hasAccessToken()).toBe(true);
   });
 });

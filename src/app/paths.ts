@@ -1,8 +1,7 @@
 export const LOGIN_PATH = '/login';
 
-// A dónde va la persona después de iniciar sesión. Mientras no exista el
-// dashboard, al inicio. Cuando exista, cambiar solo esta línea a '/dashboard'.
-export const AFTER_LOGIN_PATH = '/';
+// A dónde va la persona después de iniciar sesión.
+export const AFTER_LOGIN_PATH = '/dashboard';
 
 // La ruta protegida que mandó a /login puede pedir volver ahí, en
 // location.state.from. Solo se aceptan rutas internas de esta app: nunca

@@ -9,9 +9,12 @@ import {
 } from 'react-router';
 import { ArrowRight } from 'lucide-react';
 
+import ProtectedRoute from '../components/auth/ProtectedRoute';
+import PrivateLayout from '../components/layout/PrivateLayout';
 import PublicLayout from '../components/layout/PublicLayout';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { LOGIN_PATH } from './paths';
+import DashboardPage from '../pages/DashboardPage';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
@@ -75,6 +78,21 @@ export const appRoutes: RouteObject[] = [
   {
     element: <AuthRoot />,
     children: [
+      {
+        // Páginas con sesión: sin sesión llevan a /login.
+        element: <PrivateLayout />,
+        children: [
+          {
+            element: <ProtectedRoute />,
+            children: [
+              {
+                path: 'dashboard',
+                element: <DashboardPage />,
+              },
+            ],
+          },
+        ],
+      },
       {
         path: '/',
         element: <PublicLayout />,
