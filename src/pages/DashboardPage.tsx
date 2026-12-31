@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { LoaderCircle, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Bot, LoaderCircle, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router';
 
 import Alert from '../components/ui/Alert';
 import Button from '../components/ui/Button';
@@ -192,6 +193,27 @@ export default function DashboardPage() {
             </ul>
           </div>
         )}
+      </section>
+
+      <section
+        aria-labelledby="ai-title"
+        className="mt-10 rounded-2xl border border-app-muted/20 bg-app-surface p-5 sm:p-6"
+      >
+        <h2 id="ai-title" className="flex items-center gap-2 text-xl font-extrabold">
+          <Bot size={22} aria-hidden="true" style={{ color: 'var(--accent-text)' }} />
+          Studelyx AI
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-app-muted">
+          Pregunta sobre monedas, tipos de cambio o cómo usar Studelyx. Es un
+          asistente educativo: no opera ni toca tus saldos.
+        </p>
+        <Link
+          to="/chat"
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-studelyx-primary px-5 py-3 text-sm font-bold text-black transition-[filter] hover:brightness-95"
+        >
+          Abrir el asistente
+          <ArrowRight size={18} aria-hidden="true" />
+        </Link>
       </section>
     </main>
   );
